@@ -264,19 +264,70 @@ def security_assessment(networks):
     return networks
 
 
-def generate_report(networks):
+def generate_report(networks, anonymize=False):
     report = []
     for i, net in enumerate(networks, 1):
         report.append([
             i,
-            net.get("ESSID", ""),
-            net.get("BSSID", ""),
+            f"Network {i}" if anonymize else net.get("ESSID", ""),
+            "Redacted" if anonymize else net.get("BSSID", ""),
             net.get("Channel", ""),
             net.get("Quality(%)", ""),
             net.get("Encryption", ""),
             _assess_security(net),
         ])
     return report
+
+
+def _report_summary(report):
+    counts = {
+        "WPA3 (secure)": 0,
+        "WPA2 (moderate)": 0,
+        "Legacy WPA/WEP (weak)": 0,
+        "Open (unsecured)": 0,
+        "Unknown": 0,
+    }
+    for row in report:
+        level = str(row[6]).upper() if len(row) > 6 else ""
+        if "WPA3" in level:
+            counts["WPA3 (secure)"] += 1
+        elif "WPA2" in level:
+            counts["WPA2 (moderate)"] += 1
+        elif "WEP" in level or "(WPA)" in level:
+            counts["Legacy WPA/WEP (weak)"] += 1
+        elif "OPEN" in level:
+            counts["Open (unsecured)"] += 1
+        else:
+            counts["Unknown"] += 1
+    return counts
+
+
+def _report_recommendations(counts):
+    recommendations = []
+    if counts["Open (unsecured)"]:
+        recommendations.append(
+            "Open networks provide no Wi-Fi encryption. Avoid sending sensitive "
+            "information over them; if you manage one, enable WPA2-AES or WPA3.")
+    if counts["Legacy WPA/WEP (weak)"]:
+        recommendations.append(
+            "Replace legacy WPA or WEP with WPA2-AES at minimum, or WPA3 where "
+            "supported. Check router firmware for updates.")
+    if counts["WPA2 (moderate)"]:
+        recommendations.append(
+            "WPA2 is widely supported. Consider WPA3 when compatible, and use a "
+            "unique, long Wi-Fi passphrase.")
+    if counts["WPA3 (secure)"]:
+        recommendations.append(
+            "Keep WPA3 router firmware current and use a unique, long passphrase.")
+    if counts["Unknown"]:
+        recommendations.append(
+            "Verify the security mode of networks reported as unknown in the "
+            "router or access-point settings.")
+    if not recommendations:
+        recommendations.append(
+            "No networks were listed. Run a scan in range of the access points "
+            "you want to assess.")
+    return recommendations
 
 
 # --------- export ---------
@@ -323,10 +374,18 @@ def export_report_txt(report, filename=None):
         return None
     headers = ["#", "ESSID", "BSSID", "Ch", "Q(%)", "Encryption", "Security Level"]
     body = tabulate(report, headers=headers, tablefmt="grid")
+    counts = _report_summary(report)
     with open(path, "w", encoding="utf-8") as f:
         f.write(f"{TOOL_NAME} - Security Report\n")
         f.write(f"Generated: {datetime.now()}\n")
         f.write(f"Total networks: {len(report)}\n\n")
+        f.write("Security summary:\n")
+        for label, count in counts.items():
+            f.write(f"  {label}: {count}\n")
+        f.write("\nRecommended actions:\n")
+        for recommendation in _report_recommendations(counts):
+            f.write(f"  - {recommendation}\n")
+        f.write("\nNetworks:\n")
         f.write(body)
         f.write("\n\n--- End of Report ---\n")
     return path

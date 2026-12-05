@@ -34,6 +34,8 @@ The desktop interface includes:
 - Wi-Fi network scanning
 - Saved-profile and password auditing
 - Network assessment
+- Scanner TXT reports with a security summary, recommendations, and optional
+  identifier anonymization (enabled by default)
 - Password auditing tools
 - Application settings
 

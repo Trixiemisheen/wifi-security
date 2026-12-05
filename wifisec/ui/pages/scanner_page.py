@@ -1,6 +1,7 @@
 """Scan page: interface picker, scan button, results table, exports."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QHBoxLayout,
@@ -59,6 +60,11 @@ class ScannerPage(QWidget):
         bottom.addWidget(csv_btn)
         bottom.addWidget(json_btn)
         bottom.addWidget(txt_btn)
+        self.anonymize_report_cb = QCheckBox("Anonymize TXT report")
+        self.anonymize_report_cb.setChecked(True)
+        self.anonymize_report_cb.setToolTip(
+            "Replace network names and BSSIDs in the TXT report before sharing.")
+        bottom.addWidget(self.anonymize_report_cb)
         bottom.addStretch()
         layout.addLayout(bottom)
 
@@ -118,4 +124,8 @@ class ScannerPage(QWidget):
     def export_txt(self):
         if not self.last_networks:
             return
-        scanner.export_report_txt(scanner.generate_report(self.last_networks))
+        report = scanner.generate_report(
+            self.last_networks,
+            anonymize=self.anonymize_report_cb.isChecked(),
+        )
+        scanner.export_report_txt(report)

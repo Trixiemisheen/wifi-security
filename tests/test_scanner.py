@@ -1,3 +1,4 @@
+from wifisec.core import scanner
 from wifisec.core.scanner import (
     _detect_encryption,
     _parse_netsh_output,
@@ -63,3 +64,53 @@ def test_filter_networks_applies_security_ssid_and_quality():
     )
 
     assert result == [networks[0]]
+
+
+def test_generate_report_can_anonymize_network_identifiers():
+    networks = [{
+        "ESSID": "Private Network",
+        "BSSID": "00:11:22:33:44:55",
+        "Channel": "6",
+        "Quality(%)": 80,
+        "Encryption": "WPA2",
+    }]
+
+    report = scanner.generate_report(networks, anonymize=True)
+
+    assert report[0][1:3] == ["Network 1", "Redacted"]
+    assert report[0][5:] == ["WPA2", "MODERATE (WPA2)"]
+
+
+def test_export_report_txt_includes_summary_guidance_and_anonymized_rows(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(scanner, "REPORTS_DIR", str(tmp_path))
+    networks = [
+        {
+            "ESSID": "Private Network",
+            "BSSID": "00:11:22:33:44:55",
+            "Channel": "6",
+            "Quality(%)": 80,
+            "Encryption": "OPEN",
+        },
+        {
+            "ESSID": "Secure Network",
+            "BSSID": "AA:BB:CC:DD:EE:FF",
+            "Channel": "11",
+            "Quality(%)": 90,
+            "Encryption": "WPA3",
+        },
+    ]
+    report = scanner.generate_report(networks, anonymize=True)
+
+    path = scanner.export_report_txt(report, "security_report.txt")
+
+    contents = (tmp_path / "security_report.txt").read_text(encoding="utf-8")
+    assert path == str(tmp_path / "security_report.txt")
+    assert "Open (unsecured): 1" in contents
+    assert "WPA3 (secure): 1" in contents
+    assert "Open networks provide no Wi-Fi encryption" in contents
+    assert "Network 1" in contents
+    assert "Redacted" in contents
+    assert "Private Network" not in contents
+    assert "00:11:22:33:44:55" not in contents
