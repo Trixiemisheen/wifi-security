@@ -42,6 +42,7 @@ class MainWindow(QMainWindow):
         self.scanner_page = ScannerPage()
         self.journal_page = ScanJournalPage()
         self.fix_it_page = FixItPage()
+        self.settings_page = SettingsPage(self)
         self.pages = [
             DashboardPage(),
             self.scanner_page,
@@ -50,13 +51,15 @@ class MainWindow(QMainWindow):
             PasswordPage(),
             PentestPage(),
             CrackerPage(),
-            SettingsPage(self),
+            self.settings_page,
         ]
         for page in self.pages:
             self.stack.addWidget(page)
         self.scanner_page.journal_updated.connect(self.journal_page.refresh)
         self.scanner_page.journal_updated.connect(self.fix_it_page.refresh)
         self.journal_page.history_cleared.connect(self.fix_it_page.refresh)
+        self.settings_page.history_cleared.connect(self.journal_page.refresh)
+        self.settings_page.history_cleared.connect(self.fix_it_page.refresh)
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
 

@@ -1,3 +1,8 @@
+from pathlib import Path
+
+import pytest
+
+from wifisec.services import security_passport
 from wifisec.services.security_passport import build_security_passport
 
 
@@ -79,3 +84,28 @@ def test_passport_does_not_score_empty_or_unknown_only_scans():
 
 def test_passport_without_history_explains_how_to_start():
     assert "Run a scan before creating a passport" in build_security_passport([])
+
+
+def test_clean_passport_is_saved_locally_without_network_identifiers(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(security_passport, "REPORTS_DIR", str(tmp_path))
+    history = [{
+        "timestamp": "2026-12-06T12:00:00+03:00",
+        "networks": [
+            _network("00:11:22:33:44:55", "Private Network", "WPA2"),
+        ],
+    }]
+
+    path = security_passport.save_clean_security_passport(history)
+
+    report = Path(path).read_text(encoding="utf-8")
+    assert str(tmp_path) in path
+    assert "Network 1" in report
+    assert "Private Network" not in report
+    assert "00:11:22:33:44:55" not in report
+
+
+def test_clean_passport_requires_a_scan():
+    with pytest.raises(ValueError, match="A scan is required"):
+        security_passport.save_clean_security_passport([])

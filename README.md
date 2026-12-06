@@ -38,6 +38,8 @@ The desktop interface includes:
 - Exportable Security Passport with an explained protocol score and prioritized
   recommendations; network identifiers are anonymized by default
 - Manual Fix-It Guide with network-specific router-hardening checklists
+- Local-first privacy controls, including clean anonymized exports and scan-history
+  deletion
 - Scanner TXT reports with a security summary, recommendations, and optional
   identifier anonymization (enabled by default)
 - Password auditing tools
@@ -58,6 +60,7 @@ platform-specific setup.
 | `wifisec/services/` | Settings, update, and administrative services |
 | `data/settings.json` | Default application settings |
 | `data/scan_history.json` | Local scan snapshots used by the Scan Journal |
+| `reports/` | Locally generated reports; exported reports are not removed when scan history is cleared |
 | `tools/` | Bundled supporting tools and resources |
 | `tests/` | Automated tests |
 | `pyproject.toml` | Package metadata, dependencies, and command configuration |

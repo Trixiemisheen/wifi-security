@@ -1,6 +1,8 @@
 """Build a shareable, privacy-conscious summary from local scan snapshots."""
+import os
 from datetime import datetime
 
+from wifisec.core.config import REPORTS_DIR
 from wifisec.services.scan_history import compare_snapshots
 
 SECURITY_SCORES = {
@@ -207,3 +209,21 @@ def build_security_passport(history, anonymize=True):
         "",
     ])
     return "\n".join(lines)
+
+
+def save_clean_security_passport(history, output_dir=None):
+    """Write an anonymized passport to the local reports directory."""
+    if not history:
+        raise ValueError("A scan is required before exporting a clean report.")
+
+    output_dir = output_dir or REPORTS_DIR
+    os.makedirs(output_dir, exist_ok=True)
+    filename = (
+        "wifi_security_passport_clean_"
+        f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.txt"
+    )
+    path = os.path.join(output_dir, filename)
+    report = build_security_passport(history, anonymize=True)
+    with open(path, "w", encoding="utf-8") as report_file:
+        report_file.write(report)
+    return path

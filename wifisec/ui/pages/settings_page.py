@@ -1,8 +1,11 @@
 """Settings page."""
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
     QLabel,
     QMessageBox,
     QPushButton,
@@ -10,13 +13,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wifisec.core.config import TOOL_VERSION
+from wifisec.core.config import DATA_DIR, REPORTS_DIR, TOOL_VERSION
+from wifisec.services import scan_history
 from wifisec.services import settings as settings_service
+from wifisec.services.security_passport import save_clean_security_passport
 from wifisec.ui.theme import THEMES
 from wifisec.ui.workers import UpdateWorker
 
 
 class SettingsPage(QWidget):
+    history_cleared = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.worker = None
@@ -45,6 +52,36 @@ class SettingsPage(QWidget):
         update_btn = QPushButton("Check for updates now")
         update_btn.clicked.connect(self.check_updates)
         layout.addWidget(update_btn)
+
+        privacy_box = QGroupBox("Privacy & local data")
+        privacy_layout = QVBoxLayout(privacy_box)
+        privacy_note = QLabel(
+            "The app stores scan history and reports on this device; it does not "
+            "upload those files or scan data. If this project folder is synced by "
+            "another service, that service may copy them. Optional Git-based update "
+            "checks contact the configured project remote and may download updates, "
+            "but do not send scan history. Disable startup updates above to avoid "
+            "the automatic check.")
+        privacy_note.setWordWrap(True)
+        privacy_layout.addWidget(privacy_note)
+        privacy_paths = QLabel(
+            f"Local data: {DATA_DIR}\nReports: {REPORTS_DIR}\n"
+            "Clearing scan history does not delete reports already exported.")
+        privacy_paths.setWordWrap(True)
+        privacy_layout.addWidget(privacy_paths)
+
+        privacy_buttons = QHBoxLayout()
+        clean_export_btn = QPushButton("Export clean report")
+        clean_export_btn.setToolTip(
+            "Save an anonymized Security Passport in the local reports folder.")
+        clean_export_btn.clicked.connect(self.export_clean_report)
+        privacy_buttons.addWidget(clean_export_btn)
+        clear_history_btn = QPushButton("Clear scan history")
+        clear_history_btn.clicked.connect(self.clear_scan_history)
+        privacy_buttons.addWidget(clear_history_btn)
+        privacy_buttons.addStretch()
+        privacy_layout.addLayout(privacy_buttons)
+        layout.addWidget(privacy_box)
 
         layout.addStretch()
         self.load()
@@ -80,3 +117,46 @@ class SettingsPage(QWidget):
                 self, "Updates", "Updates applied — restart the app to use them.")
         else:
             QMessageBox.information(self, "Updates", f"Status: {status}.")
+
+    def export_clean_report(self):
+        try:
+            history = scan_history.load_history()
+        except scan_history.ScanHistoryError as error:
+            QMessageBox.critical(self, "Could not export report", str(error))
+            return
+        if not history:
+            QMessageBox.information(
+                self, "No scan history", "Run a scan before exporting a report.")
+            return
+        try:
+            path = save_clean_security_passport(history)
+        except OSError as error:
+            QMessageBox.critical(
+                self, "Could not export report", f"Could not save report:\n{error}")
+            return
+        QMessageBox.information(
+            self,
+            "Clean report saved",
+            f"An anonymized report was saved locally:\n{path}\n\n"
+            "Network names and BSSIDs were removed.",
+        )
+
+    def clear_scan_history(self):
+        answer = QMessageBox.question(
+            self,
+            "Clear scan history",
+            "Delete all locally saved scan snapshots? Previously exported reports "
+            "will remain. This cannot be undone.",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            scan_history.clear_history()
+        except scan_history.ScanHistoryError as error:
+            QMessageBox.critical(self, "Could not clear scan history", str(error))
+            return
+        self.history_cleared.emit()
+        QMessageBox.information(
+            self, "Scan history cleared", "Local scan history was deleted.")
