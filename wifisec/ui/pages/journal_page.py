@@ -1,5 +1,7 @@
 """Local scan journal and comparison with the previous scan."""
 from PySide6.QtWidgets import (
+    QCheckBox,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
     QMessageBox,
@@ -11,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from wifisec.services import scan_history
+from wifisec.services.security_passport import build_security_passport
 
 
 class ScanJournalPage(QWidget):
@@ -37,6 +40,14 @@ class ScanJournalPage(QWidget):
         clear_button = QPushButton("Clear journal")
         clear_button.clicked.connect(self.clear)
         controls.addWidget(clear_button)
+        passport_button = QPushButton("Export Security Passport")
+        passport_button.clicked.connect(self.export_passport)
+        controls.addWidget(passport_button)
+        self.anonymize_passport_cb = QCheckBox("Anonymize report")
+        self.anonymize_passport_cb.setChecked(True)
+        self.anonymize_passport_cb.setToolTip(
+            "Replace network names and BSSIDs in the passport.")
+        controls.addWidget(self.anonymize_passport_cb)
         controls.addStretch()
         layout.addLayout(controls)
 
@@ -156,3 +167,39 @@ class ScanJournalPage(QWidget):
             QMessageBox.critical(self, "Could not clear journal", str(error))
             return
         self.refresh()
+
+    def export_passport(self):
+        try:
+            history = scan_history.load_history()
+        except scan_history.ScanHistoryError as error:
+            QMessageBox.critical(self, "Could not create passport", str(error))
+            return
+        if not history:
+            QMessageBox.information(
+                self, "No scan history", "Run a scan before creating a passport.")
+            return
+
+        report = build_security_passport(
+            history,
+            anonymize=self.anonymize_passport_cb.isChecked(),
+        )
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save Security Passport",
+            "wifi_security_passport.txt",
+            "Text files (*.txt)",
+        )
+        if not path:
+            return
+        try:
+            with open(path, "w", encoding="utf-8") as report_file:
+                report_file.write(report)
+        except OSError as error:
+            QMessageBox.critical(
+                self,
+                "Could not save passport",
+                f"The passport could not be saved:\n{error}",
+            )
+            return
+        QMessageBox.information(
+            self, "Passport saved", f"Security Passport saved to:\n{path}")

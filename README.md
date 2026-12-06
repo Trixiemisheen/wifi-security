@@ -35,6 +35,8 @@ The desktop interface includes:
 - Saved-profile and password auditing
 - Network assessment
 - Local scan journal with BSSID-based comparisons between consecutive scans
+- Exportable Security Passport with an explained protocol score and prioritized
+  recommendations; network identifiers are anonymized by default
 - Scanner TXT reports with a security summary, recommendations, and optional
   identifier anonymization (enabled by default)
 - Password auditing tools

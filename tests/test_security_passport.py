@@ -1,0 +1,81 @@
+from wifisec.services.security_passport import build_security_passport
+
+
+def _network(bssid, ssid, encryption, channel="6"):
+    return {
+        "ESSID": ssid,
+        "BSSID": bssid,
+        "Encryption": encryption,
+        "Channel": channel,
+    }
+
+
+def test_passport_scores_known_modes_and_anonymizes_identifiers_by_default():
+    history = [{
+        "timestamp": "2026-12-06T12:00:00+03:00",
+        "networks": [
+            _network("00:11:22:33:44:55", "Home Secret", "WPA3"),
+            _network("AA:BB:CC:DD:EE:FF", "Cafe Secret", "OPEN"),
+            _network("11:22:33:44:55:66", "Unknown Secret", "UNKNOWN"),
+        ],
+    }]
+
+    report = build_security_passport(history)
+
+    assert "Grade D (50/100)" in report
+    assert "Scoring coverage: 2 of 3 network(s)" in report
+    assert "HIGH PRIORITY" in report
+    assert "VERIFY" in report
+    assert "Network 1" in report
+    for identifier in (
+        "Home Secret",
+        "Cafe Secret",
+        "Unknown Secret",
+        "00:11:22:33:44:55",
+        "AA:BB:CC:DD:EE:FF",
+    ):
+        assert identifier not in report
+
+
+def test_passport_includes_changes_and_can_include_identifiers():
+    history = [
+        {
+            "timestamp": "2026-12-05T12:00:00+03:00",
+            "networks": [
+                _network("00:11:22:33:44:55", "Home Network", "WPA3"),
+            ],
+        },
+        {
+            "timestamp": "2026-12-06T12:00:00+03:00",
+            "networks": [
+                _network("00:11:22:33:44:55", "Home Network", "OPEN", "11"),
+            ],
+        },
+    ]
+
+    anonymized = build_security_passport(history)
+    identified = build_security_passport(history, anonymize=False)
+
+    assert "security downgrade" in anonymized
+    assert "WPA3 -> OPEN" in anonymized
+    assert "Home Network" not in anonymized
+    assert "00:11:22:33:44:55" not in anonymized
+    assert "Home Network" in identified
+    assert "00:11:22:33:44:55" in identified
+
+
+def test_passport_does_not_score_empty_or_unknown_only_scans():
+    empty_report = build_security_passport([{"timestamp": "now", "networks": []}])
+    unknown_report = build_security_passport([{
+        "timestamp": "now",
+        "networks": [_network("00:11:22:33:44:55", "Unknown", "UNKNOWN")],
+    }])
+
+    assert "INCONCLUSIVE" in empty_report
+    assert "no score was assigned" in empty_report
+    assert "NOT RATED" in unknown_report
+    assert "No recognized security modes" in unknown_report
+
+
+def test_passport_without_history_explains_how_to_start():
+    assert "Run a scan before creating a passport" in build_security_passport([])
