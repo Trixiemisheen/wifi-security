@@ -5,10 +5,11 @@ PAGES = [
     ("Dashboard", "Ctrl+1"),
     ("Scanner", "Ctrl+2"),
     ("Scan Journal", "Ctrl+3"),
-    ("Password Viewer", "Ctrl+4"),
-    ("Pentest", "Ctrl+5"),
-    ("Cracker", "Ctrl+6"),
-    ("Settings", "Ctrl+7"),
+    ("Fix-It Guide", "Ctrl+4"),
+    ("Password Viewer", "Ctrl+5"),
+    ("Pentest", "Ctrl+6"),
+    ("Cracker", "Ctrl+7"),
+    ("Settings", "Ctrl+8"),
 ]
 
 

@@ -37,6 +37,7 @@ The desktop interface includes:
 - Local scan journal with BSSID-based comparisons between consecutive scans
 - Exportable Security Passport with an explained protocol score and prioritized
   recommendations; network identifiers are anonymized by default
+- Manual Fix-It Guide with network-specific router-hardening checklists
 - Scanner TXT reports with a security summary, recommendations, and optional
   identifier anonymization (enabled by default)
 - Password auditing tools

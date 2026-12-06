@@ -1,4 +1,5 @@
 """Local scan journal and comparison with the previous scan."""
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -17,6 +18,8 @@ from wifisec.services.security_passport import build_security_passport
 
 
 class ScanJournalPage(QWidget):
+    history_cleared = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         layout = QVBoxLayout(self)
@@ -167,6 +170,7 @@ class ScanJournalPage(QWidget):
             QMessageBox.critical(self, "Could not clear journal", str(error))
             return
         self.refresh()
+        self.history_cleared.emit()
 
     def export_passport(self):
         try:

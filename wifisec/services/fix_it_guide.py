@@ -1,0 +1,93 @@
+"""Generate owner-focused Wi-Fi hardening checklists from scan observations."""
+
+
+def _classify(encryption):
+    value = str(encryption or "").upper()
+    if "WPA3" in value:
+        return "WPA3"
+    if "WPA2" in value:
+        return "WPA2"
+    if "WPA" in value:
+        return "WPA"
+    if "WEP" in value:
+        return "WEP"
+    if value in ("OPEN", "NONE"):
+        return "OPEN"
+    return "UNKNOWN"
+
+
+def build_fix_it_guide(network):
+    """Return practical manual steps without attempting to change network settings."""
+    mode = _classify(network.get("Encryption"))
+    if mode == "OPEN":
+        priority = "High priority if you administer this network"
+        summary = (
+            "The scan reports no Wi-Fi encryption. Only make changes if this is "
+            "your access point."
+        )
+        steps = [
+            "In the router's official admin interface, choose WPA3-Personal if "
+            "your devices support it; otherwise choose WPA2-Personal with AES/CCMP.",
+            "Set a unique, long Wi-Fi passphrase. Do not include it in reports or "
+            "share it in chat.",
+        ]
+    elif mode in ("WPA", "WEP"):
+        priority = "High priority if you administer this network"
+        summary = (
+            f"The scan reports legacy {mode} protection, which should be replaced "
+            "where possible."
+        )
+        steps = [
+            "In the router's official admin interface, replace legacy protection "
+            "with WPA3-Personal if supported, or WPA2-Personal with AES/CCMP.",
+            "Set a unique, long Wi-Fi passphrase and reconnect your devices after "
+            "saving the change.",
+        ]
+    elif mode == "WPA2":
+        priority = "Good baseline; optional improvement"
+        summary = (
+            "WPA2 is widely supported. Check the router uses AES/CCMP, and consider "
+            "WPA3 if your router and devices support it."
+        )
+        steps = [
+            "Confirm the router is set to WPA2-Personal with AES/CCMP, not TKIP.",
+            "If all important devices support it, consider a planned move to "
+            "WPA3-Personal and test device reconnection.",
+            "Use a unique, long Wi-Fi passphrase.",
+        ]
+    elif mode == "WPA3":
+        priority = "Strong baseline observed"
+        summary = (
+            "WPA3 was observed. A scan cannot verify the passphrase, firmware, or "
+            "other router settings."
+        )
+        steps = [
+            "Keep router firmware current using the manufacturer's official update "
+            "process.",
+            "Use a unique, long Wi-Fi passphrase.",
+        ]
+    else:
+        priority = "Verify in your router settings"
+        summary = (
+            "The scan could not identify the security mode. Verify it directly in "
+            "the admin interface of an access point you manage."
+        )
+        steps = [
+            "If supported, choose WPA3-Personal; otherwise choose WPA2-Personal "
+            "with AES/CCMP.",
+            "Use a unique, long Wi-Fi passphrase and keep router firmware current.",
+        ]
+
+    steps.extend([
+        "Disable WPS if you do not need it.",
+        "For visitors or IoT devices, consider a guest network with client isolation "
+        "if your router supports it.",
+        "After changes, reconnect your own devices and run another scan to check "
+        "the advertised security mode.",
+    ])
+    return {
+        "mode": mode,
+        "priority": priority,
+        "summary": summary,
+        "steps": steps,
+    }
