@@ -1,0 +1,158 @@
+"""Local scan journal and comparison with the previous scan."""
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from wifisec.services import scan_history
+
+
+class ScanJournalPage(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+
+        title = QLabel("Scan Journal")
+        title.setObjectName("page_title")
+        layout.addWidget(title)
+
+        note = QLabel(
+            "Snapshots stay on this device and include network names and BSSIDs. "
+            "Matching uses BSSID; address randomization, signal range, and scan "
+            "conditions can make networks appear new or not seen. Changes are "
+            "clues to review, not proof of an attack.")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+
+        controls = QHBoxLayout()
+        refresh_button = QPushButton("Refresh")
+        refresh_button.clicked.connect(self.refresh)
+        controls.addWidget(refresh_button)
+        clear_button = QPushButton("Clear journal")
+        clear_button.clicked.connect(self.clear)
+        controls.addWidget(clear_button)
+        controls.addStretch()
+        layout.addLayout(controls)
+
+        self.status_label = QLabel()
+        self.status_label.setWordWrap(True)
+        layout.addWidget(self.status_label)
+
+        layout.addWidget(QLabel("Changes since the previous scan"))
+        self.changes_table = QTableWidget(0, 4)
+        self.changes_table.setHorizontalHeaderLabels(
+            ["Change", "Network", "BSSID", "Details"])
+        self.changes_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.changes_table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.changes_table.setAlternatingRowColors(True)
+        layout.addWidget(self.changes_table, 2)
+
+        layout.addWidget(QLabel("Recent snapshots"))
+        self.history_table = QTableWidget(0, 2)
+        self.history_table.setHorizontalHeaderLabels(["Scanned at", "Networks"])
+        self.history_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.history_table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.history_table.setAlternatingRowColors(True)
+        layout.addWidget(self.history_table, 1)
+
+        self.refresh()
+
+    def refresh(self):
+        try:
+            history = scan_history.load_history()
+        except scan_history.ScanHistoryError as error:
+            self.status_label.setText(str(error))
+            self.changes_table.setRowCount(0)
+            self.history_table.setRowCount(0)
+            return
+
+        self.history_table.setRowCount(0)
+        for snapshot in reversed(history[-50:]):
+            row = self.history_table.rowCount()
+            self.history_table.insertRow(row)
+            values = (
+                snapshot["timestamp"],
+                str(len(snapshot["networks"])),
+            )
+            for column, value in enumerate(values):
+                self.history_table.setItem(row, column, QTableWidgetItem(value))
+        self.history_table.resizeColumnsToContents()
+
+        self.changes_table.setRowCount(0)
+        if not history:
+            self.status_label.setText(
+                "No saved scans yet. Run a scan to create the first baseline.")
+            return
+
+        latest = history[-1]
+        if len(history) == 1:
+            self.status_label.setText(
+                f"Baseline saved at {latest['timestamp']} with "
+                f"{len(latest['networks'])} network(s). Run another scan to compare.")
+            return
+
+        comparison = scan_history.compare_snapshots(history[-2], latest)
+        if comparison["inconclusive"]:
+            self.status_label.setText(
+                f"Latest scan at {latest['timestamp']} found "
+                f"{len(latest['networks'])} network(s). Comparison is inconclusive "
+                "because one of the scans found no networks.")
+            return
+
+        events = comparison["events"]
+        if events:
+            summary = f"{len(events)} change(s) detected."
+        else:
+            summary = "No BSSID-matched changes detected."
+        if comparison["untracked"]:
+            summary += (
+                f" {comparison['untracked']} network observation(s) without a "
+                "BSSID were excluded from matching."
+            )
+        self.status_label.setText(
+            f"Compared the latest scan at {latest['timestamp']} with the previous "
+            f"snapshot. {summary}")
+
+        labels = {
+            "new": "First seen",
+            "not_seen": "Not seen",
+            "security_downgrade": "Possible security downgrade",
+            "security_change": "Security mode changed",
+            "channel_change": "Channel changed",
+        }
+        for event in events:
+            network = event["network"]
+            row = self.changes_table.rowCount()
+            self.changes_table.insertRow(row)
+            values = (
+                labels[event["kind"]],
+                str(network.get("ESSID") or "<hidden>"),
+                str(network.get("BSSID") or ""),
+                event["details"],
+            )
+            for column, value in enumerate(values):
+                self.changes_table.setItem(row, column, QTableWidgetItem(value))
+        self.changes_table.resizeColumnsToContents()
+
+    def clear(self):
+        answer = QMessageBox.question(
+            self,
+            "Clear scan journal",
+            "Delete all locally saved scan snapshots? This cannot be undone.",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            scan_history.clear_history()
+        except scan_history.ScanHistoryError as error:
+            QMessageBox.critical(self, "Could not clear journal", str(error))
+            return
+        self.refresh()

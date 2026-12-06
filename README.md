@@ -34,6 +34,7 @@ The desktop interface includes:
 - Wi-Fi network scanning
 - Saved-profile and password auditing
 - Network assessment
+- Local scan journal with BSSID-based comparisons between consecutive scans
 - Scanner TXT reports with a security summary, recommendations, and optional
   identifier anonymization (enabled by default)
 - Password auditing tools
@@ -53,6 +54,7 @@ platform-specific setup.
 | `wifisec/core/` | Scanning, assessment, capture, password auditing, and tool integration |
 | `wifisec/services/` | Settings, update, and administrative services |
 | `data/settings.json` | Default application settings |
+| `data/scan_history.json` | Local scan snapshots used by the Scan Journal |
 | `tools/` | Bundled supporting tools and resources |
 | `tests/` | Automated tests |
 | `pyproject.toml` | Package metadata, dependencies, and command configuration |

@@ -4,10 +4,11 @@ from PySide6.QtWidgets import QListWidget, QListWidgetItem
 PAGES = [
     ("Dashboard", "Ctrl+1"),
     ("Scanner", "Ctrl+2"),
-    ("Password Viewer", "Ctrl+3"),
-    ("Pentest", "Ctrl+4"),
-    ("Cracker", "Ctrl+5"),
-    ("Settings", "Ctrl+6"),
+    ("Scan Journal", "Ctrl+3"),
+    ("Password Viewer", "Ctrl+4"),
+    ("Pentest", "Ctrl+5"),
+    ("Cracker", "Ctrl+6"),
+    ("Settings", "Ctrl+7"),
 ]
 
 

@@ -1,5 +1,5 @@
 """Scan page: interface picker, scan button, results table, exports."""
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -15,12 +15,15 @@ from PySide6.QtWidgets import (
 )
 
 from wifisec.core import scanner
+from wifisec.services import scan_history
 from wifisec.ui.workers import ScanWorker
 
 COLUMNS = ["ESSID", "BSSID", "Ch", "Encryption", "Signal", "Q(%)", "Security"]
 
 
 class ScannerPage(QWidget):
+    journal_updated = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.worker = None
@@ -102,6 +105,16 @@ class ScannerPage(QWidget):
                     item.setTextAlignment(Qt.AlignCenter)
                 self.table.setItem(row, col, item)
         self.table.resizeColumnsToContents()
+        try:
+            scan_history.record_scan(networks)
+        except scan_history.ScanHistoryError as error:
+            QMessageBox.warning(
+                self,
+                "Scan journal unavailable",
+                f"The scan completed, but its snapshot could not be saved:\n{error}",
+            )
+        else:
+            self.journal_updated.emit()
 
     def on_error(self, tb):
         QMessageBox.critical(self, "Scan failed", tb)

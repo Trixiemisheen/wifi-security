@@ -11,6 +11,7 @@ from wifisec.core.config import TOOL_NAME
 from wifisec.services import settings as settings_service
 from wifisec.ui.pages.cracker_page import CrackerPage
 from wifisec.ui.pages.dashboard import DashboardPage
+from wifisec.ui.pages.journal_page import ScanJournalPage
 from wifisec.ui.pages.password_page import PasswordPage
 from wifisec.ui.pages.pentest_page import PentestPage
 from wifisec.ui.pages.scanner_page import ScannerPage
@@ -37,9 +38,12 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.sidebar)
 
         self.stack = QStackedWidget()
+        self.scanner_page = ScannerPage()
+        self.journal_page = ScanJournalPage()
         self.pages = [
             DashboardPage(),
-            ScannerPage(),
+            self.scanner_page,
+            self.journal_page,
             PasswordPage(),
             PentestPage(),
             CrackerPage(),
@@ -47,6 +51,7 @@ class MainWindow(QMainWindow):
         ]
         for page in self.pages:
             self.stack.addWidget(page)
+        self.scanner_page.journal_updated.connect(self.journal_page.refresh)
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
 
