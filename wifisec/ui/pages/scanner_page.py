@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from wifisec.core import scanner
 from wifisec.services import scan_history
+from wifisec.services import settings as settings_service
 from wifisec.ui.workers import ScanWorker
 
 COLUMNS = ["ESSID", "BSSID", "Ch", "Encryption", "Signal", "Q(%)", "Security"]
@@ -27,6 +28,7 @@ class ScannerPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.worker = None
+        self.default_interface = settings_service.load_settings()["default_interface"]
         layout = QVBoxLayout(self)
 
         title = QLabel("Scanner")
@@ -75,9 +77,23 @@ class ScannerPage(QWidget):
         self.refresh_interfaces()
 
     def refresh_interfaces(self):
+        selected = self.iface_box.currentText()
         self.iface_box.clear()
-        for iface in scanner.get_wifi_interfaces():
+        interfaces = scanner.get_wifi_interfaces()
+        for iface in interfaces:
             self.iface_box.addItem(iface)
+        preferred = (
+            selected if selected in interfaces
+            else self.default_interface if self.default_interface in interfaces
+            else ""
+        )
+        if preferred:
+            self.iface_box.setCurrentText(preferred)
+
+    def set_default_interface(self, interface):
+        self.default_interface = interface
+        if interface and self.iface_box.findText(interface) >= 0:
+            self.iface_box.setCurrentText(interface)
 
     def start_scan(self):
         if self.worker and self.worker.isRunning():

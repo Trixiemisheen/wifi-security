@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from wifisec.core import scanner
 from wifisec.core.config import DATA_DIR, REPORTS_DIR, TOOL_VERSION
 from wifisec.services import scan_history
 from wifisec.services import settings as settings_service
@@ -23,6 +24,7 @@ from wifisec.ui.workers import UpdateWorker
 
 class SettingsPage(QWidget):
     history_cleared = Signal()
+    default_interface_changed = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -35,13 +37,21 @@ class SettingsPage(QWidget):
         layout.addWidget(title)
 
         form = QFormLayout()
+        self.default_interface_box = QComboBox()
+        interface_row = QHBoxLayout()
+        interface_row.addWidget(self.default_interface_box)
+        refresh_interfaces_btn = QPushButton("Refresh")
+        refresh_interfaces_btn.clicked.connect(self.refresh_interfaces)
+        interface_row.addWidget(refresh_interfaces_btn)
+        form.addRow("Default Wi-Fi interface:", interface_row)
         self.theme_box = QComboBox()
         self.theme_box.addItems(THEMES.keys())
         form.addRow("Theme:", self.theme_box)
         self.density_box = QComboBox()
         self.density_box.addItems(["comfortable", "compact"])
         form.addRow("Density:", self.density_box)
-        self.updates_cb = QCheckBox("Check for updates on startup")
+        self.updates_cb = QCheckBox(
+            "Download and apply updates automatically on startup")
         form.addRow(self.updates_cb)
         layout.addLayout(form)
 
@@ -49,7 +59,7 @@ class SettingsPage(QWidget):
         save_btn.clicked.connect(self.save)
         layout.addWidget(save_btn)
 
-        update_btn = QPushButton("Check for updates now")
+        update_btn = QPushButton("Check for and install updates now")
         update_btn.clicked.connect(self.check_updates)
         layout.addWidget(update_btn)
 
@@ -84,20 +94,44 @@ class SettingsPage(QWidget):
         layout.addWidget(privacy_box)
 
         layout.addStretch()
+        self.refresh_interfaces()
         self.load()
+
+    def refresh_interfaces(self):
+        selected = self.default_interface_box.currentData()
+        if selected is None:
+            selected = settings_service.load_settings()["default_interface"]
+        interfaces = scanner.get_wifi_interfaces()
+        self.default_interface_box.clear()
+        self.default_interface_box.addItem("Automatic (first available)", "")
+        for interface in interfaces:
+            self.default_interface_box.addItem(interface, interface)
+        if selected and selected not in interfaces:
+            self.default_interface_box.addItem(
+                f"{selected} (currently unavailable)", selected)
+        index = self.default_interface_box.findData(selected or "")
+        self.default_interface_box.setCurrentIndex(max(index, 0))
 
     def load(self):
         s = settings_service.load_settings()
+        interface_index = self.default_interface_box.findData(
+            s["default_interface"])
+        self.default_interface_box.setCurrentIndex(max(interface_index, 0))
         self.theme_box.setCurrentText(s["theme"])
         self.density_box.setCurrentText(s["density"])
         self.updates_cb.setChecked(s["update_on_startup"])
 
     def save(self):
+        previous_default = settings_service.load_settings()["default_interface"]
+        default_interface = self.default_interface_box.currentData() or ""
         settings_service.save_settings({
             "theme": self.theme_box.currentText(),
             "density": self.density_box.currentText(),
             "update_on_startup": self.updates_cb.isChecked(),
+            "default_interface": default_interface,
         })
+        if default_interface != previous_default:
+            self.default_interface_changed.emit(default_interface)
         if self._window and hasattr(self._window, "apply_theme"):
             self._window.apply_theme()
         QMessageBox.information(self, "Saved", "Settings saved.")

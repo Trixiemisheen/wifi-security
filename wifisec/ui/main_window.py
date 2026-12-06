@@ -58,6 +58,8 @@ class MainWindow(QMainWindow):
         self.scanner_page.journal_updated.connect(self.journal_page.refresh)
         self.scanner_page.journal_updated.connect(self.fix_it_page.refresh)
         self.journal_page.history_cleared.connect(self.fix_it_page.refresh)
+        self.settings_page.default_interface_changed.connect(
+            self.scanner_page.set_default_interface)
         self.settings_page.history_cleared.connect(self.journal_page.refresh)
         self.settings_page.history_cleared.connect(self.fix_it_page.refresh)
         layout.addWidget(self.stack, 1)

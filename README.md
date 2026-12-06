@@ -45,6 +45,10 @@ The desktop interface includes:
 - Password auditing tools
 - Application settings
 
+The startup update option uses Git to check for and apply updates from the
+configured project remote. Disable it in Settings to avoid the automatic
+network check and update.
+
 Some operations depend on the operating system, permissions, wireless adapter,
 and optional system tools. The application reports capabilities and errors
 through its interface; consult the relevant system-tool documentation for

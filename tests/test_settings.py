@@ -20,6 +20,15 @@ def test_save_and_load_settings_preserve_defaults(tmp_path, monkeypatch):
     }
 
 
+def test_save_and_load_settings_preserve_default_wifi_interface(tmp_path, monkeypatch):
+    settings_path = tmp_path / "settings.json"
+    monkeypatch.setattr(settings, "SETTINGS_FILE", str(settings_path))
+
+    settings.save_settings({"default_interface": "Wi-Fi 2"})
+
+    assert settings.load_settings()["default_interface"] == "Wi-Fi 2"
+
+
 def test_load_settings_ignores_invalid_json(tmp_path, monkeypatch):
     settings_path = tmp_path / "settings.json"
     settings_path.write_text("{invalid", encoding="utf-8")
