@@ -147,8 +147,14 @@ class SettingsPage(QWidget):
 
     def on_update(self, status):
         if status == "updated":
-            QMessageBox.information(
-                self, "Updates", "Updates applied — restart the app to use them.")
+            if self._window and hasattr(self._window, "prompt_restart_after_update"):
+                self._window.prompt_restart_after_update()
+            else:
+                QMessageBox.information(
+                    self,
+                    "Updates applied",
+                    "The update is on disk. Close and reopen the app to load it.",
+                )
         else:
             QMessageBox.information(self, "Updates", f"Status: {status}.")
 

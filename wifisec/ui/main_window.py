@@ -1,6 +1,7 @@
 """Main window: sidebar + stacked pages, theme, startup update check."""
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
+    QApplication,
     QDialog,
     QHBoxLayout,
     QMainWindow,
@@ -15,6 +16,7 @@ from wifisec.core.toolchain import LINUX_TOOLS, WINDOWS_TOOLS, tool_report
 from wifisec.services import scan_reminder
 from wifisec.services import settings as settings_service
 from wifisec.services.admin_check import is_admin
+from wifisec.services.app_restart import AppRestartError, start_replacement_process
 from wifisec.ui.first_run_dialog import FirstRunDialog
 from wifisec.ui.pages.channel_analysis_page import ChannelAnalysisPage
 from wifisec.ui.pages.cracker_page import CrackerPage
@@ -115,9 +117,32 @@ class MainWindow(QMainWindow):
 
     def _on_update(self, status):
         if status == "updated":
-            QMessageBox.information(
-                self, "Updates",
-                "Updates were applied. Restart the app to use the new version.")
+            self.prompt_restart_after_update()
+
+    def prompt_restart_after_update(self):
+        answer = QMessageBox.question(
+            self,
+            "Updates applied",
+            "The update is on disk. Restart WiFi Security Suite now to load it?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.Yes,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            start_replacement_process()
+        except AppRestartError as error:
+            QMessageBox.critical(
+                self,
+                "Could not restart",
+                f"The update is installed, but the app could not restart:\n{error}\n\n"
+                "Close and reopen the app manually to use the update.",
+            )
+            return
+        self.close()
+        app = QApplication.instance()
+        if app:
+            app.quit()
 
     def _show_first_run_guide(self):
         if self._settings.get("onboarding_complete", False):
