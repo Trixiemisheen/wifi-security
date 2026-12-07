@@ -32,6 +32,7 @@ The desktop interface includes:
 
 - A dashboard
 - Wi-Fi network scanning
+- Local connection diagnostics for Wi-Fi link, gateway reachability, and DNS lookup
 - Saved-profile and password auditing
 - Network assessment
 - Local scan journal with BSSID-based comparisons between consecutive scans

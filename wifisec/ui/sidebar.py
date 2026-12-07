@@ -4,12 +4,13 @@ from PySide6.QtWidgets import QListWidget, QListWidgetItem
 PAGES = [
     ("Dashboard", "Ctrl+1"),
     ("Scanner", "Ctrl+2"),
-    ("Scan Journal", "Ctrl+3"),
-    ("Fix-It Guide", "Ctrl+4"),
-    ("Password Viewer", "Ctrl+5"),
-    ("Pentest", "Ctrl+6"),
-    ("Cracker", "Ctrl+7"),
-    ("Settings", "Ctrl+8"),
+    ("Connection Diagnostics", "Ctrl+3"),
+    ("Scan Journal", "Ctrl+4"),
+    ("Fix-It Guide", "Ctrl+5"),
+    ("Password Viewer", "Ctrl+6"),
+    ("Pentest", "Ctrl+7"),
+    ("Cracker", "Ctrl+8"),
+    ("Settings", "Ctrl+9"),
 ]
 
 

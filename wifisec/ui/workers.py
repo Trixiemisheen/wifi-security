@@ -4,6 +4,7 @@ import traceback
 from PySide6.QtCore import QThread, Signal
 
 from wifisec.core import scanner
+from wifisec.core.diagnostics import run_connection_diagnostics
 from wifisec.core.password_auditor import get_wifi_password, get_wifi_profiles
 from wifisec.services.updater import check_for_updates
 
@@ -43,6 +44,13 @@ class ScanWorker(Worker):
     def _job(self, interface):
         nets = scanner.scan_wifi(interface)
         return scanner.security_assessment(nets)
+
+
+class DiagnosticsWorker(Worker):
+    """Collects local wireless and connectivity diagnostics off the UI thread."""
+
+    def __init__(self, interface):
+        super().__init__(run_connection_diagnostics, interface)
 
 
 class PasswordWorker(Worker):

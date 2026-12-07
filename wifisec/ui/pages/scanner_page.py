@@ -94,6 +94,8 @@ class ScannerPage(QWidget):
         self.default_interface = interface
         if interface and self.iface_box.findText(interface) >= 0:
             self.iface_box.setCurrentText(interface)
+        elif not interface and self.iface_box.count():
+            self.iface_box.setCurrentIndex(0)
 
     def start_scan(self):
         if self.worker and self.worker.isRunning():
