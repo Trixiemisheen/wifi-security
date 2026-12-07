@@ -48,10 +48,23 @@ def build_qss(theme_name="dev_cyan", density="comfortable"):
         background: {t['panel']}; gridline-color: #3a4048;
         alternate-background-color: {t['bg']};
     }}
+    QHeaderView::section {{
+        background: {t['panel']}; color: {t['text']};
+        border: 1px solid #3a4048; padding: {p}; font-weight: bold;
+    }}
+    QTableCornerButton::section {{
+        background: {t['panel']}; border: 1px solid #3a4048;
+    }}
+    QTableWidget::item:selected {{
+        background: {t['accent']}; color: #10151a;
+    }}
     QPlainTextEdit {{
         background: {t['panel']}; border: 1px solid #3a4048;
         font-family: Consolas, monospace;
     }}
     QLabel#banner {{ background: #4a3b00; color: #ffd34d; padding: {p}; border-radius: 4px; }}
-    QLabel#page_title {{ font-size: 20px; font-weight: bold; color: {t['accent']}; }}
+    QLabel#page_title {{
+        font-size: 22px; font-weight: bold; color: {t['text']};
+        border-bottom: 2px solid {t['accent']}; padding-bottom: 6px;
+    }}
     """
