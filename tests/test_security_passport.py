@@ -86,24 +86,42 @@ def test_passport_without_history_explains_how_to_start():
     assert "Run a scan before creating a passport" in build_security_passport([])
 
 
-def test_clean_passport_is_saved_locally_without_network_identifiers(
-    tmp_path, monkeypatch
+def test_clean_passport_export_never_contains_raw_network_identifiers(
+    tmp_path, monkeypatch,
 ):
     monkeypatch.setattr(security_passport, "REPORTS_DIR", str(tmp_path))
-    history = [{
-        "timestamp": "2026-12-06T12:00:00+03:00",
-        "networks": [
-            _network("00:11:22:33:44:55", "Private Network", "WPA2"),
-        ],
-    }]
+    history = [
+        {
+            "timestamp": "2026-12-05T12:00:00+03:00",
+            "networks": [
+                _network("02:44:55:66:77:88", "Previous Private SSID", "WPA3"),
+                _network("02:44:55:66:77:99", "Shared Mesh SSID", "WPA2"),
+            ],
+        },
+        {
+            "timestamp": "2026-12-06T12:00:00+03:00",
+            "networks": [
+                _network("02:44:55:66:77:99", "Shared Mesh SSID", "OPEN"),
+                _network("02:44:55:66:77:AA", "New Private SSID", "WPA2"),
+            ],
+        },
+    ]
+    identifiers = (
+        "Previous Private SSID",
+        "Shared Mesh SSID",
+        "New Private SSID",
+        "02:44:55:66:77:88",
+        "02:44:55:66:77:99",
+        "02:44:55:66:77:AA",
+    )
 
     path = security_passport.save_clean_security_passport(history)
 
     report = Path(path).read_text(encoding="utf-8")
     assert str(tmp_path) in path
     assert "Network 1" in report
-    assert "Private Network" not in report
-    assert "00:11:22:33:44:55" not in report
+    for identifier in identifiers:
+        assert identifier not in report
 
 
 def test_clean_passport_requires_a_scan():
