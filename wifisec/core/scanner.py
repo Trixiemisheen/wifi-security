@@ -26,6 +26,19 @@ def c(text, *styles):
     return f"{''.join(styles)}{text}{Color.END}"
 
 
+def _run_text_command(command, timeout=None):
+    encoding = "mbcs" if IS_WINDOWS else "utf-8"
+    return subprocess.run(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        timeout=timeout,
+        check=True,
+        encoding=encoding,
+        errors="replace",
+    )
+
+
 # --------- interface detection ---------
 def get_wifi_interfaces():
     if IS_WINDOWS:
@@ -36,11 +49,16 @@ def get_wifi_interfaces():
 def _get_wifi_interfaces_windows():
     interfaces = []
     try:
-        output = subprocess.check_output(
+        output = _run_text_command(
             ["netsh", "wlan", "show", "interfaces"],
-            stderr=subprocess.STDOUT, text=True, errors="ignore")
-    except (subprocess.CalledProcessError, FileNotFoundError) as e:
-        log_event(f"Failed to list Wi-Fi interfaces: {e}")
+            timeout=10,
+        ).stdout
+    except (
+        subprocess.CalledProcessError,
+        FileNotFoundError,
+        subprocess.TimeoutExpired,
+    ) as error:
+        log_event(f"Failed to list Wi-Fi interfaces: {type(error).__name__}")
         return []
     for line in output.splitlines():
         m = re.match(r"Name\s*:\s*(.+)", line.strip())
@@ -57,11 +75,14 @@ def _get_wifi_interfaces_linux():
         if iface == "lo":
             continue
         try:
-            out = subprocess.check_output(
-                ["iwconfig", iface], stderr=subprocess.STDOUT, text=True)
+            out = _run_text_command(["iwconfig", iface], timeout=5).stdout
             if "no wireless extensions" not in out.lower():
                 interfaces.append(iface)
-        except (subprocess.CalledProcessError, FileNotFoundError):
+        except (
+            subprocess.CalledProcessError,
+            FileNotFoundError,
+            subprocess.TimeoutExpired,
+        ):
             continue
     return interfaces
 
@@ -82,11 +103,16 @@ def scan_wifi(interface=None, timeout=SCAN_TIMEOUT):
 
 def _scan_windows(timeout):
     try:
-        output = subprocess.check_output(
+        output = _run_text_command(
             ["netsh", "wlan", "show", "networks", "mode=bssid"],
-            stderr=subprocess.STDOUT, text=True, errors="ignore",
-            timeout=timeout + 5)
-    except (subprocess.CalledProcessError, FileNotFoundError):
+            timeout=timeout + 5,
+        ).stdout
+    except (
+        subprocess.CalledProcessError,
+        FileNotFoundError,
+        subprocess.TimeoutExpired,
+    ) as error:
+        log_event(f"Windows Wi-Fi scan failed: {type(error).__name__}")
         return []
     networks = _parse_netsh_output(output)
     for net in networks:
@@ -143,11 +169,16 @@ def _parse_netsh_output(output):
 
 def _scan_linux(interface, timeout):
     try:
-        output = subprocess.check_output(
+        output = _run_text_command(
             ["iwlist", interface, "scan"],
-            stderr=subprocess.STDOUT, text=True, errors="ignore",
-            timeout=timeout + 10)
-    except (subprocess.CalledProcessError, FileNotFoundError):
+            timeout=timeout + 10,
+        ).stdout
+    except (
+        subprocess.CalledProcessError,
+        FileNotFoundError,
+        subprocess.TimeoutExpired,
+    ) as error:
+        log_event(f"Linux Wi-Fi scan failed: {type(error).__name__}")
         return []
     networks = []
     for cell in output.split("Cell "):
@@ -185,6 +216,8 @@ def _parse_iwlist_cell(cell):
 
 def _detect_encryption(text):
     t = (text or "").upper()
+    if "WPA2" in t and "WPA3" in t:
+        return "WPA2/WPA3 Transition"
     if "WPA3" in t:
         return "WPA3"
     if "WPA2" in t:
@@ -245,6 +278,8 @@ def filter_networks(networks, security=None, ssid=None, min_quality=0):
 # --------- security assessment ---------
 def _assess_security(net):
     enc = str(net.get("Encryption", "")).upper()
+    if "WPA2" in enc and "WPA3" in enc:
+        return "COMPATIBILITY MODE (WPA2/WPA3 TRANSITION)"
     if "WPA3" in enc:
         return "SECURE (WPA3)"
     if "WPA2" in enc:
@@ -282,6 +317,7 @@ def generate_report(networks, anonymize=False):
 def _report_summary(report):
     counts = {
         "WPA3 (secure)": 0,
+        "WPA3 transition (compatibility)": 0,
         "WPA2 (moderate)": 0,
         "Legacy WPA/WEP (weak)": 0,
         "Open (unsecured)": 0,
@@ -289,7 +325,9 @@ def _report_summary(report):
     }
     for row in report:
         level = str(row[6]).upper() if len(row) > 6 else ""
-        if "WPA3" in level:
+        if "WPA2" in level and "WPA3" in level:
+            counts["WPA3 transition (compatibility)"] += 1
+        elif "WPA3" in level:
             counts["WPA3 (secure)"] += 1
         elif "WPA2" in level:
             counts["WPA2 (moderate)"] += 1
@@ -304,6 +342,11 @@ def _report_summary(report):
 
 def _report_recommendations(counts):
     recommendations = []
+    if counts["WPA3 transition (compatibility)"]:
+        recommendations.append(
+            "WPA2/WPA3 transition mode preserves WPA2 compatibility. If all devices "
+            "support WPA3, consider WPA3-only; a passive scan cannot tell which "
+            "protocol connected clients negotiate.")
     if counts["Open (unsecured)"]:
         recommendations.append(
             "Open networks provide no Wi-Fi encryption. Avoid sending sensitive "

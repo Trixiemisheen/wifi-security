@@ -11,6 +11,7 @@ DEFAULTS = {
     "wordlist_path": "",
     "update_on_startup": True,
     "onboarding_complete": False,
+    "next_scan_reminder": "",
 }
 
 

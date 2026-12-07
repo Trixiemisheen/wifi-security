@@ -95,6 +95,8 @@ def _bssid_key(network):
 
 def _security_rank(encryption):
     encryption = str(encryption or "").upper()
+    if "WPA2" in encryption and "WPA3" in encryption:
+        return 3
     if "WPA3" in encryption:
         return 4
     if "WPA2" in encryption:

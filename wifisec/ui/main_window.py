@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 from wifisec.core.config import TOOL_NAME
 from wifisec.core.scanner import IS_WINDOWS, get_wifi_interfaces
 from wifisec.core.toolchain import LINUX_TOOLS, WINDOWS_TOOLS, tool_report
+from wifisec.services import scan_reminder
 from wifisec.services import settings as settings_service
 from wifisec.services.admin_check import is_admin
 from wifisec.ui.first_run_dialog import FirstRunDialog
@@ -82,7 +83,7 @@ class MainWindow(QMainWindow):
 
         self.apply_theme()
         self._start_update_check()
-        QTimer.singleShot(0, self._show_first_run_guide)
+        QTimer.singleShot(0, self._show_startup_guides)
 
     def apply_theme(self):
         s = settings_service.load_settings()
@@ -125,6 +126,34 @@ class MainWindow(QMainWindow):
                 "Could not save setup status",
                 f"The setup guide may appear again next launch:\n{error}",
             )
+
+    def _show_startup_guides(self):
+        self._show_first_run_guide()
+        self._show_due_scan_reminder()
+
+    def _show_due_scan_reminder(self):
+        try:
+            scheduled = scan_reminder.scheduled()
+        except scan_reminder.ScanReminderError as error:
+            QMessageBox.warning(self, "Invalid scan reminder", str(error))
+            return
+        if scheduled is None or not scan_reminder.is_due(scheduled):
+            return
+
+        try:
+            scan_reminder.clear()
+        except OSError as error:
+            QMessageBox.warning(
+                self,
+                "Could not clear scan reminder",
+                f"The reminder may appear again next launch:\n{error}",
+            )
+        QMessageBox.information(
+            self,
+            "Scan reminder",
+            "Your local scan reminder is due. Run a new scan when convenient; "
+            "this reminder does not send scan data anywhere.",
+        )
 
     def closeEvent(self, event):
         for w in self._workers:

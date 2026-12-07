@@ -3,6 +3,8 @@
 
 def _classify(encryption):
     value = str(encryption or "").upper()
+    if "WPA2" in value and "WPA3" in value:
+        return "WPA3_TRANSITION"
     if "WPA3" in value:
         return "WPA3"
     if "WPA2" in value:
@@ -54,6 +56,17 @@ def build_fix_it_guide(network):
             "If all important devices support it, consider a planned move to "
             "WPA3-Personal and test device reconnection.",
             "Use a unique, long Wi-Fi passphrase.",
+        ]
+    elif mode == "WPA3_TRANSITION":
+        priority = "Compatibility mode; review if you administer this network"
+        summary = (
+            "The access point advertises both WPA2 and WPA3. This preserves "
+            "compatibility, but a passive scan cannot identify which mode clients use."
+        )
+        steps = [
+            "If every important device supports WPA3, consider changing the router "
+            "to WPA3-Personal only; otherwise retain transition mode for compatibility.",
+            "After any change, reconnect your own devices and verify their support.",
         ]
     elif mode == "WPA3":
         priority = "Strong baseline observed"

@@ -42,6 +42,26 @@ def test_passport_scores_known_modes_and_anonymizes_identifiers_by_default():
         assert identifier not in report
 
 
+def test_passport_scores_transition_mode_conservatively_as_wpa2():
+    history = [{
+        "timestamp": "2026-12-06T12:00:00+03:00",
+        "networks": [
+            _network(
+                "00:11:22:33:44:55",
+                "Transition Network",
+                "WPA2/WPA3 Transition",
+            ),
+        ],
+    }]
+
+    report = build_security_passport(history)
+
+    assert "Grade B (80/100)" in report
+    assert "WPA3 Transition: 1" in report
+    assert "scored at WPA2 level" in report
+    assert "which protocol clients negotiate" in report
+
+
 def test_passport_includes_changes_and_can_include_identifiers():
     history = [
         {

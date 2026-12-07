@@ -142,6 +142,19 @@ def test_missing_encryption_data_is_not_assumed_to_be_an_open_network():
     assert [event["kind"] for event in result["events"]] == ["security_change"]
 
 
+def test_transition_mode_is_ranked_at_wpa2_level():
+    previous = {"networks": [_network("00:11:22:33:44:55", encryption="WPA2")]}
+    current = {
+        "networks": [
+            _network("00:11:22:33:44:55", encryption="WPA2/WPA3 Transition"),
+        ],
+    }
+
+    result = scan_history.compare_snapshots(previous, current)
+
+    assert [event["kind"] for event in result["events"]] == ["security_change"]
+
+
 @pytest.mark.parametrize(
     ("previous_networks", "current_networks"),
     [([], [_network("00:11:22:33:44:55")]), ([_network()], [])],

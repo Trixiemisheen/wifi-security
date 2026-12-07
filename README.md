@@ -37,8 +37,11 @@ The desktop interface includes:
 - Network assessment
 - Local scan journal with BSSID-based comparisons between consecutive scans
 - Per-BSSID signal history sparklines across recent scans
+- Optional local reminder for a future scan; due reminders are shown on next launch
 - Exportable Security Passport with an explained protocol score and prioritized
   recommendations; network identifiers are anonymized by default
+- WPA2/WPA3 transition mode is identified separately and conservatively scored at
+  the WPA2 level
 - Manual Fix-It Guide with network-specific router-hardening checklists
 - Local-first privacy controls, including clean anonymized exports and scan-history
   deletion

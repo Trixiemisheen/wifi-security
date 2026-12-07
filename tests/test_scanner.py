@@ -1,3 +1,5 @@
+import subprocess
+
 from wifisec.core import scanner
 from wifisec.core.scanner import (
     _detect_encryption,
@@ -78,11 +80,61 @@ def test_parse_iwlist_cell_extracts_typical_scan_fields():
     }
 
 
+def test_text_command_returns_structured_output_with_platform_encoding(monkeypatch):
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append((command, kwargs))
+        return scanner.subprocess.CompletedProcess(command, 0, stdout="Réseau")
+
+    monkeypatch.setattr(scanner, "IS_WINDOWS", True)
+    monkeypatch.setattr(scanner.subprocess, "run", fake_run)
+
+    result = scanner._run_text_command(["netsh", "wlan", "show", "networks"], 8)
+
+    command, options = calls[0]
+    assert result.stdout == "Réseau"
+    assert result.returncode == 0
+    assert command[0] == "netsh"
+    assert options["encoding"] == "mbcs"
+    assert options["errors"] == "replace"
+    assert options["check"] is True
+    assert options["timeout"] == 8
+
+
+def test_timed_out_windows_scan_is_logged_without_output_contents(monkeypatch):
+    events = []
+
+    def timeout(*_args, **_kwargs):
+        raise subprocess.TimeoutExpired("netsh", 10, output="Private SSID")
+
+    monkeypatch.setattr(scanner, "IS_WINDOWS", True)
+    monkeypatch.setattr(scanner, "_run_text_command", timeout)
+    monkeypatch.setattr(scanner, "log_event", events.append)
+
+    assert scanner.scan_wifi(timeout=5) == []
+    assert any("TimeoutExpired" in event for event in events)
+    assert all("Private SSID" not in event for event in events)
+
+
 def test_encryption_detection_prioritizes_stronger_protocols():
-    assert _detect_encryption("WPA3-SAE WPA2") == "WPA3"
+    assert _detect_encryption("WPA3-SAE WPA2") == "WPA2/WPA3 Transition"
     assert _detect_encryption("WPA2-Personal") == "WPA2"
     assert _detect_encryption("ESS encryption key:on") == "WEP"
     assert _detect_encryption("") == "OPEN"
+
+
+def test_report_distinguishes_wpa2_wpa3_transition_mode():
+    report = scanner.generate_report([{"Encryption": "WPA2/WPA3 Transition"}])
+
+    assert "COMPATIBILITY MODE" in report[0][6]
+    assert scanner._report_summary(report)["WPA3 transition (compatibility)"] == 1
+    assert any(
+        "preserves WPA2 compatibility" in message
+        for message in scanner._report_recommendations(
+            scanner._report_summary(report)
+        )
+    )
 
 
 def test_analyze_signal_clamps_percent_and_converts_dbm():

@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QMessageBox,
     QPushButton,
@@ -14,7 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wifisec.services import scan_history
+from wifisec.services import scan_history, scan_reminder
 from wifisec.services.security_passport import build_security_passport
 
 
@@ -44,6 +45,12 @@ class ScanJournalPage(QWidget):
         clear_button = QPushButton("Clear journal")
         clear_button.clicked.connect(self.clear)
         controls.addWidget(clear_button)
+        reminder_button = QPushButton("Set scan reminder")
+        reminder_button.clicked.connect(self.set_scan_reminder)
+        controls.addWidget(reminder_button)
+        clear_reminder_button = QPushButton("Clear reminder")
+        clear_reminder_button.clicked.connect(self.clear_scan_reminder)
+        controls.addWidget(clear_reminder_button)
         passport_button = QPushButton("Export Security Passport")
         passport_button.clicked.connect(self.export_passport)
         controls.addWidget(passport_button)
@@ -58,6 +65,9 @@ class ScanJournalPage(QWidget):
         self.status_label = QLabel()
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
+        self.reminder_label = QLabel()
+        self.reminder_label.setWordWrap(True)
+        layout.addWidget(self.reminder_label)
 
         layout.addWidget(QLabel("Changes since the previous scan"))
         self.changes_table = QTableWidget(0, 4)
@@ -88,6 +98,7 @@ class ScanJournalPage(QWidget):
         self.refresh()
 
     def refresh(self):
+        self.refresh_scan_reminder()
         try:
             history = scan_history.load_history()
         except scan_history.ScanHistoryError as error:
@@ -188,6 +199,49 @@ class ScanJournalPage(QWidget):
             for column, value in enumerate(values):
                 self.changes_table.setItem(row, column, QTableWidgetItem(value))
         self.changes_table.resizeColumnsToContents()
+
+    def refresh_scan_reminder(self):
+        try:
+            scheduled = scan_reminder.scheduled()
+        except scan_reminder.ScanReminderError as error:
+            self.reminder_label.setText(f"Invalid saved reminder: {error}")
+            return
+        if scheduled is None:
+            self.reminder_label.setText("No scan reminder set.")
+        elif scan_reminder.is_due(scheduled):
+            self.reminder_label.setText(
+                f"Scan reminder is due: {scheduled.isoformat(timespec='minutes')}")
+        else:
+            self.reminder_label.setText(
+                f"Next scan reminder: {scheduled.isoformat(timespec='minutes')}")
+
+    def set_scan_reminder(self):
+        days, accepted = QInputDialog.getInt(
+            self,
+            "Set scan reminder",
+            "Remind me after how many days?",
+            7,
+            1,
+            365,
+        )
+        if not accepted:
+            return
+        try:
+            scan_reminder.schedule(days)
+        except OSError as error:
+            QMessageBox.critical(
+                self, "Could not save reminder", f"The reminder was not saved:\n{error}")
+            return
+        self.refresh_scan_reminder()
+
+    def clear_scan_reminder(self):
+        try:
+            scan_reminder.clear()
+        except OSError as error:
+            QMessageBox.critical(
+                self, "Could not clear reminder", f"The reminder remains set:\n{error}")
+            return
+        self.refresh_scan_reminder()
 
     def clear(self):
         answer = QMessageBox.question(

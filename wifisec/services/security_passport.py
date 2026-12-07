@@ -7,6 +7,7 @@ from wifisec.services.scan_history import compare_snapshots
 
 SECURITY_SCORES = {
     "WPA3": 100,
+    "WPA3 Transition": 80,
     "WPA2": 80,
     "WPA": 45,
     "WEP": 25,
@@ -16,6 +17,8 @@ SECURITY_SCORES = {
 
 def _classify(encryption):
     value = str(encryption or "").upper()
+    if "WPA2" in value and "WPA3" in value:
+        return "WPA3 Transition"
     if "WPA3" in value:
         return "WPA3"
     if "WPA2" in value:
@@ -43,6 +46,11 @@ def _grade(score):
 
 def _recommendations(counts):
     recommendations = []
+    if counts["WPA3 Transition"]:
+        recommendations.append(
+            "NOTE - WPA2/WPA3 transition mode keeps WPA2 compatibility enabled. "
+            "If all devices support WPA3, consider WPA3-only; a passive scan cannot "
+            "identify which protocol clients negotiate.")
     if counts["OPEN"]:
         recommendations.append(
             "HIGH PRIORITY - If you administer an open network, enable WPA3-Personal "
@@ -200,7 +208,8 @@ def build_security_passport(history, anonymize=True):
     lines.extend([
         "",
         "ABOUT THIS SCORE",
-        "Protocol-only average: WPA3=100, WPA2=80, WPA=45, WEP=25, open=0. "
+        "Protocol-only average: WPA3=100, WPA3 transition=80 (scored at WPA2 level "
+        "because WPA2 remains enabled), WPA2=80, WPA=45, WEP=25, open=0. "
         "Grades: A (90-100), B (75-89), C (60-74), D (40-59), F (0-39).",
         "This passive snapshot does not verify ownership, passphrases, router "
         "configuration, firmware, or client isolation. A network appearing or "
