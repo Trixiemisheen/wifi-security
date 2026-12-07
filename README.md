@@ -33,6 +33,10 @@ The desktop interface includes:
 - A dashboard and one-time first-launch overview of interfaces, privileges, and optional tools
 - Wi-Fi network scanning
 - Local connection diagnostics for Wi-Fi link, gateway reachability, and DNS lookup
+- Standalone passive channel-congestion analysis of nearby scan results
+- Read-only local device inventory from the OS neighbor cache (no active host probes)
+- Optional bounded `iperf3` client throughput test to a private/local server IP
+- Live signal monitor for the selected current Wi-Fi connection
 - Saved-profile and password auditing
 - Network assessment
 - Local scan journal with BSSID-based comparisons between consecutive scans
@@ -62,6 +66,10 @@ Some operations depend on the operating system, permissions, wireless adapter,
 and optional system tools. The application reports capabilities and errors
 through its interface; consult the relevant system-tool documentation for
 platform-specific setup.
+
+The throughput page requires `iperf3` installed on both devices and a server
+you control. It accepts only private, link-local, or loopback IP addresses and
+limits tests to 30 seconds; it does not start a server or install software.
 
 The Pentest page disables its Linux-only monitor-mode options on Windows.
 Windows assessment supports open-network connections and saved-profile reuse.

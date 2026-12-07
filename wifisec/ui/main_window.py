@@ -16,8 +16,10 @@ from wifisec.services import scan_reminder
 from wifisec.services import settings as settings_service
 from wifisec.services.admin_check import is_admin
 from wifisec.ui.first_run_dialog import FirstRunDialog
+from wifisec.ui.pages.channel_analysis_page import ChannelAnalysisPage
 from wifisec.ui.pages.cracker_page import CrackerPage
 from wifisec.ui.pages.dashboard import DashboardPage
+from wifisec.ui.pages.device_inventory_page import DeviceInventoryPage
 from wifisec.ui.pages.diagnostics_page import ConnectionDiagnosticsPage
 from wifisec.ui.pages.fix_it_page import FixItPage
 from wifisec.ui.pages.journal_page import ScanJournalPage
@@ -25,6 +27,8 @@ from wifisec.ui.pages.password_page import PasswordPage
 from wifisec.ui.pages.pentest_page import PentestPage
 from wifisec.ui.pages.scanner_page import ScannerPage
 from wifisec.ui.pages.settings_page import SettingsPage
+from wifisec.ui.pages.signal_monitor_page import SignalMonitorPage
+from wifisec.ui.pages.throughput_page import ThroughputPage
 from wifisec.ui.sidebar import Sidebar
 from wifisec.ui.theme import build_qss
 from wifisec.ui.workers import UpdateWorker
@@ -49,6 +53,10 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.scanner_page = ScannerPage()
         self.diagnostics_page = ConnectionDiagnosticsPage()
+        self.channel_analysis_page = ChannelAnalysisPage()
+        self.device_inventory_page = DeviceInventoryPage()
+        self.throughput_page = ThroughputPage()
+        self.signal_monitor_page = SignalMonitorPage()
         self.journal_page = ScanJournalPage()
         self.fix_it_page = FixItPage()
         self.settings_page = SettingsPage(self)
@@ -57,6 +65,10 @@ class MainWindow(QMainWindow):
             self.dashboard_page,
             self.scanner_page,
             self.diagnostics_page,
+            self.channel_analysis_page,
+            self.device_inventory_page,
+            self.throughput_page,
+            self.signal_monitor_page,
             self.journal_page,
             self.fix_it_page,
             PasswordPage(),
@@ -73,6 +85,10 @@ class MainWindow(QMainWindow):
             self.scanner_page.set_default_interface)
         self.settings_page.default_interface_changed.connect(
             self.diagnostics_page.set_default_interface)
+        self.settings_page.default_interface_changed.connect(
+            self.channel_analysis_page.set_default_interface)
+        self.settings_page.default_interface_changed.connect(
+            self.signal_monitor_page.set_default_interface)
         self.settings_page.history_cleared.connect(self.journal_page.refresh)
         self.settings_page.history_cleared.connect(self.fix_it_page.refresh)
         layout.addWidget(self.stack, 1)

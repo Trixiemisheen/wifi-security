@@ -4,8 +4,12 @@ import traceback
 from PySide6.QtCore import QThread, Signal
 
 from wifisec.core import scanner
+from wifisec.core.channel_analysis import analyze_channel_congestion
+from wifisec.core.device_inventory import list_local_neighbors
 from wifisec.core.diagnostics import run_connection_diagnostics
 from wifisec.core.password_auditor import get_wifi_password, get_wifi_profiles
+from wifisec.core.signal_monitor import collect_signal_samples
+from wifisec.core.throughput_test import run_iperf3_client
 from wifisec.services.updater import check_for_updates
 
 
@@ -44,6 +48,47 @@ class ScanWorker(Worker):
     def _job(self, interface):
         nets = scanner.scan_wifi(interface)
         return scanner.security_assessment(nets)
+
+
+class ChannelAnalysisWorker(Worker):
+    """Runs a passive Wi-Fi scan and summarizes observed channel occupancy."""
+
+    def __init__(self, interface):
+        super().__init__(self._job, interface)
+
+    def _job(self, interface):
+        networks = scanner.scan_wifi(interface)
+        return analyze_channel_congestion(networks)
+
+
+class DeviceInventoryWorker(Worker):
+    """Reads only OS-cached local neighbor entries."""
+
+    def __init__(self):
+        super().__init__(list_local_neighbors)
+
+
+class ThroughputWorker(Worker):
+    """Runs a bounded iperf3 client against a user-specified local server."""
+
+    def __init__(self, address, port, duration):
+        super().__init__(run_iperf3_client, address, port, duration)
+
+
+class SignalMonitorWorker(Worker):
+    sample = Signal(object)
+
+    def __init__(self, interface, duration, interval):
+        super().__init__(self._job, interface, duration, interval)
+
+    def _job(self, interface, duration, interval):
+        return collect_signal_samples(
+            interface,
+            duration,
+            interval,
+            cancel_check=self.cancel_check,
+            sample_callback=self.sample.emit,
+        )
 
 
 class DiagnosticsWorker(Worker):

@@ -220,6 +220,18 @@ def _check_name_resolution(dns_servers):
     return f"{DNS_TEST_NAME} resolved"
 
 
+def read_wireless_link(interface):
+    """Read the selected interface's current association and signal details."""
+    if not interface:
+        raise DiagnosticsError("Select a Wi-Fi interface before reading link status.")
+    if IS_WINDOWS:
+        return parse_windows_wireless(
+            _run(["netsh", "wlan", "show", "interfaces"]),
+            interface,
+        )
+    return parse_linux_wireless(_run(["iw", "dev", interface, "link"]))
+
+
 def run_connection_diagnostics(interface):
     """Collect link details and test the selected interface's gateway and DNS."""
     if not interface:
@@ -227,12 +239,7 @@ def run_connection_diagnostics(interface):
 
     issues = []
     try:
-        if IS_WINDOWS:
-            wireless = parse_windows_wireless(
-                _run(["netsh", "wlan", "show", "interfaces"]), interface)
-        else:
-            wireless = parse_linux_wireless(
-                _run(["iw", "dev", interface, "link"]))
+        wireless = read_wireless_link(interface)
     except DiagnosticsError as error:
         wireless = {"connection": "Unavailable"}
         issues.append(str(error))

@@ -5,12 +5,16 @@ PAGES = [
     ("Dashboard", "Ctrl+1"),
     ("Scanner", "Ctrl+2"),
     ("Connection Diagnostics", "Ctrl+3"),
-    ("Scan Journal", "Ctrl+4"),
-    ("Fix-It Guide", "Ctrl+5"),
-    ("Password Viewer", "Ctrl+6"),
-    ("Pentest", "Ctrl+7"),
-    ("Cracker", "Ctrl+8"),
-    ("Settings", "Ctrl+9"),
+    ("Channel Congestion", "Ctrl+4"),
+    ("Local Device Inventory", "Ctrl+5"),
+    ("Throughput Test", "Ctrl+6"),
+    ("Live Signal Monitor", "Ctrl+7"),
+    ("Scan Journal", "Ctrl+8"),
+    ("Fix-It Guide", "Ctrl+9"),
+    ("Password Viewer", ""),
+    ("Pentest", ""),
+    ("Cracker", ""),
+    ("Settings", ""),
 ]
 
 
