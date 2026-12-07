@@ -1,5 +1,6 @@
 """Admin/root detection."""
 import os
+import sys
 
 
 def is_admin() -> bool:
@@ -21,6 +22,11 @@ def privilege_warning() -> str:
     if os.name == "nt":
         return (
             "Some profiles may not show passwords without admin rights. "
-            "Run as Administrator if needed."
+            "Use the Dashboard's elevation option if needed."
         )
-    return "On Linux, attacks require root (sudo)."
+    if sys.platform.startswith("linux"):
+        return (
+            "Some wireless operations need root. "
+            "Use the Dashboard's elevation option if needed."
+        )
+    return ""

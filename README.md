@@ -55,6 +55,11 @@ and optional system tools. The application reports capabilities and errors
 through its interface; consult the relevant system-tool documentation for
 platform-specific setup.
 
+The Dashboard can relaunch the application with elevated privileges on Windows
+or Linux. Windows uses the UAC prompt; Linux uses `pkexec` and the desktop's
+PolicyKit authentication prompt. The elevated app opens separately, and the
+application never collects or stores administrator credentials.
+
 ## Project layout
 
 | Path | Purpose |

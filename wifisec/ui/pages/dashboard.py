@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -23,6 +24,11 @@ from wifisec.core.toolchain import (
     tool_report,
 )
 from wifisec.services.admin_check import is_admin, privilege_warning
+from wifisec.services.elevation import (
+    ElevationError,
+    elevation_supported,
+    launch_elevated,
+)
 
 
 class DashboardPage(QWidget):
@@ -59,8 +65,11 @@ class DashboardPage(QWidget):
         refresh.clicked.connect(self.refresh)
         open_tools = QPushButton("Open tools folder")
         open_tools.clicked.connect(self.open_tools_folder)
+        self.elevate_button = QPushButton()
+        self.elevate_button.clicked.connect(self.run_elevated)
         buttons.addWidget(refresh)
         buttons.addWidget(open_tools)
+        buttons.addWidget(self.elevate_button)
         buttons.addStretch()
         layout.addLayout(buttons)
 
@@ -78,7 +87,15 @@ class DashboardPage(QWidget):
     def refresh(self):
         ifaces = get_wifi_interfaces()
         self.host_label.setText(", ".join(ifaces) or "None found")
-        self.admin_label.setText("Yes" if is_admin() else "No")
+        elevated = is_admin()
+        self.admin_label.setText("Yes" if elevated else "No")
+        self.elevate_button.setEnabled(not elevated and elevation_supported())
+        if elevated:
+            self.elevate_button.setText("Already running elevated")
+        elif elevation_supported():
+            self.elevate_button.setText("Run as Administrator / root")
+        else:
+            self.elevate_button.setText("Elevation unavailable on this OS")
         if IS_WINDOWS:
             self.mode_label.setText(
                 "Windows: scan, saved keys, open/stored-profile takeover, native "
@@ -111,3 +128,31 @@ class DashboardPage(QWidget):
                 subprocess.Popen(["xdg-open", path])
         except OSError:
             pass
+
+    def run_elevated(self):
+        if is_admin():
+            self.refresh()
+            return
+        answer = QMessageBox.question(
+            self,
+            "Run with elevated privileges",
+            "The operating system will request administrator/root authorization. "
+            "A separate elevated app window will open; this window stays open. "
+            "Enter credentials only in the OS prompt. WiFi Security Suite never "
+            "asks for or stores your administrator password.",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            launch_elevated()
+        except ElevationError as error:
+            QMessageBox.warning(self, "Could not run elevated", str(error))
+            return
+        QMessageBox.information(
+            self,
+            "Authorization requested",
+            "The OS authorization prompt has been requested. If authorization "
+            "succeeds, a separate elevated instance will open.",
+        )
