@@ -139,7 +139,7 @@ class SettingsPage(QWidget):
     def check_updates(self):
         if self.worker and self.worker.isRunning():
             return
-        self.worker = UpdateWorker()
+        self.worker = UpdateWorker(force=True)
         self.worker.finished_ok.connect(self.on_update)
         self.worker.failed.connect(
             lambda tb: QMessageBox.critical(self, "Error", tb))

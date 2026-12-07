@@ -6,7 +6,7 @@ import sys
 def main():
     if "--skip-update-check" in sys.argv:
         sys.argv.remove("--skip-update-check")
-        os.environ["WIFI_SUITE_UPDATE_CHECKED"] = "1"
+        os.environ["WIFI_SUITE_SKIP_UPDATE_CHECK"] = "1"
 
     from wifisec.ui.main_window import run
 

@@ -116,4 +116,4 @@ def test_module_entrypoint_skips_update_check(monkeypatch):
         app_entrypoint.main()
 
     assert sys.argv == ["wifisec"]
-    assert elevation.os.environ["WIFI_SUITE_UPDATE_CHECKED"] == "1"
+    assert elevation.os.environ["WIFI_SUITE_SKIP_UPDATE_CHECK"] == "1"

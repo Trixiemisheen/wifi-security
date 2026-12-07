@@ -93,5 +93,5 @@ class PentestWorker(Worker):
 
 
 class UpdateWorker(Worker):
-    def __init__(self):
-        super().__init__(check_for_updates)
+    def __init__(self, force=False):
+        super().__init__(check_for_updates, force=force)
