@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -67,13 +68,22 @@ class ScanJournalPage(QWidget):
         self.changes_table.setAlternatingRowColors(True)
         layout.addWidget(self.changes_table, 2)
 
-        layout.addWidget(QLabel("Recent snapshots"))
+        self.history_tabs = QTabWidget()
         self.history_table = QTableWidget(0, 2)
         self.history_table.setHorizontalHeaderLabels(["Scanned at", "Networks"])
         self.history_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.history_table.setSelectionBehavior(QTableWidget.SelectRows)
         self.history_table.setAlternatingRowColors(True)
-        layout.addWidget(self.history_table, 1)
+        self.history_tabs.addTab(self.history_table, "Recent snapshots")
+
+        self.signal_table = QTableWidget(0, 3)
+        self.signal_table.setHorizontalHeaderLabels(
+            ["Network", "BSSID", "Signal (last 12 scans)"])
+        self.signal_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.signal_table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.signal_table.setAlternatingRowColors(True)
+        self.history_tabs.addTab(self.signal_table, "Signal history")
+        layout.addWidget(self.history_tabs, 1)
 
         self.refresh()
 
@@ -84,6 +94,7 @@ class ScanJournalPage(QWidget):
             self.status_label.setText(str(error))
             self.changes_table.setRowCount(0)
             self.history_table.setRowCount(0)
+            self.signal_table.setRowCount(0)
             return
 
         self.history_table.setRowCount(0)
@@ -97,6 +108,30 @@ class ScanJournalPage(QWidget):
             for column, value in enumerate(values):
                 self.history_table.setItem(row, column, QTableWidgetItem(value))
         self.history_table.resizeColumnsToContents()
+
+        self.signal_table.setRowCount(0)
+        for entry in scan_history.signal_history(history):
+            network = entry["network"]
+            qualities = entry["qualities"]
+            sparkline = _signal_sparkline(qualities)
+            row = self.signal_table.rowCount()
+            self.signal_table.insertRow(row)
+            values = (
+                str(network.get("ESSID") or "<hidden>"),
+                str(network.get("BSSID") or ""),
+                sparkline,
+            )
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                self.signal_table.setItem(row, column, item)
+            self.signal_table.item(row, 2).setToolTip(
+                "Oldest to newest: "
+                + ", ".join(
+                    f"{quality}%" if quality is not None else "not seen"
+                    for quality in qualities
+                )
+            )
+        self.signal_table.resizeColumnsToContents()
 
         self.changes_table.setRowCount(0)
         if not history:
@@ -207,3 +242,11 @@ class ScanJournalPage(QWidget):
             return
         QMessageBox.information(
             self, "Passport saved", f"Security Passport saved to:\n{path}")
+
+
+def _signal_sparkline(qualities):
+    levels = "▁▂▃▄▅▆▇█"
+    return "".join(
+        "-" if quality is None else levels[round(quality * (len(levels) - 1) / 100)]
+        for quality in qualities
+    )

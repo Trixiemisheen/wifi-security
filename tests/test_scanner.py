@@ -1,6 +1,7 @@
 from wifisec.core import scanner
 from wifisec.core.scanner import (
     _detect_encryption,
+    _parse_iwlist_cell,
     _parse_netsh_output,
     analyze_signal,
     filter_networks,
@@ -28,6 +29,53 @@ def test_parse_netsh_output_extracts_network_details():
         "Signal": "75%",
         "Quality(%)": 75,
     }]
+
+
+def test_parse_netsh_output_accepts_french_field_labels():
+    output = """
+    SSID 1 : Réseau de test
+        Authentification : WPA2-Personal
+        Chiffrement : CCMP
+        BSSID 1 : 00:11:22:33:44:55
+            Signal : 75%
+            Canal : 6
+    """
+
+    networks = _parse_netsh_output(output)
+
+    assert networks == [{
+        "ESSID": "Réseau de test",
+        "BSSID": "00:11:22:33:44:55",
+        "Channel": "6",
+        "Authentication": "WPA2-Personal",
+        "Encryption": "WPA2",
+        "Signal": "75%",
+        "Quality(%)": 75,
+    }]
+
+
+def test_parse_iwlist_cell_extracts_typical_scan_fields():
+    cell = """
+    Cell 01 - Address: 00:11:22:33:44:55
+              Channel:6
+              Frequency:2.437 GHz (Channel 6)
+              Quality=42/70  Signal level=-68 dBm
+              Encryption key:on
+              ESSID:"Test Network"
+              IE: IEEE 802.11i/WPA2 Version 1
+    """
+
+    network = _parse_iwlist_cell(cell)
+
+    assert network == {
+        "BSSID": "00:11:22:33:44:55",
+        "ESSID": "Test Network",
+        "Channel": "6",
+        "Frequency": "2.437",
+        "Quality(%)": 60,
+        "Signal": "60%",
+        "Encryption": "WPA2",
+    }
 
 
 def test_encryption_detection_prioritizes_stronger_protocols():

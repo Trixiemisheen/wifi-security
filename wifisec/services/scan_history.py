@@ -178,3 +178,34 @@ def compare_snapshots(previous, current):
             })
 
     return result
+
+
+def signal_history(history, snapshot_limit=12):
+    """Return recent signal samples grouped by BSSID."""
+    if snapshot_limit <= 0:
+        return []
+
+    snapshots = history[-snapshot_limit:]
+    networks_by_bssid = {}
+    for snapshot_index, snapshot in enumerate(snapshots):
+        for network in snapshot["networks"]:
+            key = _bssid_key(network)
+            if key is None:
+                continue
+            entry = networks_by_bssid.setdefault(
+                key,
+                {
+                    "network": network,
+                    "qualities": [None] * len(snapshots),
+                },
+            )
+            entry["network"] = network
+            quality = network.get("Quality(%)")
+            try:
+                quality = int(str(quality).rstrip("%"))
+            except (TypeError, ValueError):
+                quality = None
+            if quality is not None:
+                entry["qualities"][snapshot_index] = max(0, min(100, quality))
+
+    return list(networks_by_bssid.values())

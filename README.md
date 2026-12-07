@@ -30,12 +30,13 @@ the application with `uv run python main.py`.
 
 The desktop interface includes:
 
-- A dashboard
+- A dashboard and one-time first-launch overview of interfaces, privileges, and optional tools
 - Wi-Fi network scanning
 - Local connection diagnostics for Wi-Fi link, gateway reachability, and DNS lookup
 - Saved-profile and password auditing
 - Network assessment
 - Local scan journal with BSSID-based comparisons between consecutive scans
+- Per-BSSID signal history sparklines across recent scans
 - Exportable Security Passport with an explained protocol score and prioritized
   recommendations; network identifiers are anonymized by default
 - Manual Fix-It Guide with network-specific router-hardening checklists
@@ -54,6 +55,10 @@ Some operations depend on the operating system, permissions, wireless adapter,
 and optional system tools. The application reports capabilities and errors
 through its interface; consult the relevant system-tool documentation for
 platform-specific setup.
+
+The Pentest page disables its Linux-only monitor-mode options on Windows.
+Windows assessment supports open-network connections and saved-profile reuse.
+Capture is experimental; imported captures can be processed on the Cracker page.
 
 The Dashboard can relaunch the application with elevated privileges on Windows
 or Linux. Windows uses the UAC prompt; Linux uses `pkexec` and the desktop's

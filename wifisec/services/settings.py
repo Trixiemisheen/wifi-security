@@ -10,13 +10,14 @@ DEFAULTS = {
     "default_interface": "",
     "wordlist_path": "",
     "update_on_startup": True,
+    "onboarding_complete": False,
 }
 
 
 def load_settings() -> dict:
     settings = dict(DEFAULTS)
     try:
-        with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
+        with open(SETTINGS_FILE, encoding="utf-8") as f:
             settings.update(json.load(f))
     except (OSError, json.JSONDecodeError):
         pass

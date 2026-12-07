@@ -110,11 +110,11 @@ def _parse_netsh_output(output):
             ssid = m.group(1).strip() or "<HIDDEN>"
             auth = enc = None
             continue
-        m = re.match(r"Authentication\s*:\s*(.*)$", line)
+        m = re.match(r"(?:Authentication|Authentification)\s*:\s*(.*)$", line)
         if m:
             auth = m.group(1).strip()
             continue
-        m = re.match(r"Encryption\s*:\s*(.*)$", line)
+        m = re.match(r"(?:Encryption|Chiffrement)\s*:\s*(.*)$", line)
         if m:
             enc = m.group(1).strip()
             continue
@@ -135,7 +135,7 @@ def _parse_netsh_output(output):
             networks[-1]["Signal"] = f"{m.group(1)}%"
             networks[-1]["Quality(%)"] = int(m.group(1))
             continue
-        m = re.match(r"Channel\s*:\s*(\d+)", line)
+        m = re.match(r"(?:Channel|Canal)\s*:\s*(\d+)", line)
         if m and networks:
             networks[-1]["Channel"] = m.group(1)
     return networks

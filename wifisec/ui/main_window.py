@@ -1,5 +1,7 @@
 """Main window: sidebar + stacked pages, theme, startup update check."""
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
+    QDialog,
     QHBoxLayout,
     QMainWindow,
     QMessageBox,
@@ -8,7 +10,11 @@ from PySide6.QtWidgets import (
 )
 
 from wifisec.core.config import TOOL_NAME
+from wifisec.core.scanner import IS_WINDOWS, get_wifi_interfaces
+from wifisec.core.toolchain import LINUX_TOOLS, WINDOWS_TOOLS, tool_report
 from wifisec.services import settings as settings_service
+from wifisec.services.admin_check import is_admin
+from wifisec.ui.first_run_dialog import FirstRunDialog
 from wifisec.ui.pages.cracker_page import CrackerPage
 from wifisec.ui.pages.dashboard import DashboardPage
 from wifisec.ui.pages.diagnostics_page import ConnectionDiagnosticsPage
@@ -45,8 +51,9 @@ class MainWindow(QMainWindow):
         self.journal_page = ScanJournalPage()
         self.fix_it_page = FixItPage()
         self.settings_page = SettingsPage(self)
+        self.dashboard_page = DashboardPage()
         self.pages = [
-            DashboardPage(),
+            self.dashboard_page,
             self.scanner_page,
             self.diagnostics_page,
             self.journal_page,
@@ -75,6 +82,7 @@ class MainWindow(QMainWindow):
 
         self.apply_theme()
         self._start_update_check()
+        QTimer.singleShot(0, self._show_first_run_guide)
 
     def apply_theme(self):
         s = settings_service.load_settings()
@@ -93,6 +101,30 @@ class MainWindow(QMainWindow):
             QMessageBox.information(
                 self, "Updates",
                 "Updates were applied. Restart the app to use the new version.")
+
+    def _show_first_run_guide(self):
+        if self._settings.get("onboarding_complete", False):
+            return
+
+        tools = tool_report(WINDOWS_TOOLS if IS_WINDOWS else LINUX_TOOLS)
+        dialog = FirstRunDialog(
+            get_wifi_interfaces(),
+            is_admin(),
+            tools,
+            self,
+        )
+        if dialog.exec() != QDialog.Accepted:
+            return
+
+        self._settings["onboarding_complete"] = True
+        try:
+            settings_service.save_settings(self._settings)
+        except OSError as error:
+            QMessageBox.warning(
+                self,
+                "Could not save setup status",
+                f"The setup guide may appear again next launch:\n{error}",
+            )
 
     def closeEvent(self, event):
         for w in self._workers:

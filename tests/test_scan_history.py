@@ -3,6 +3,7 @@ import json
 import pytest
 
 from wifisec.services import scan_history
+from wifisec.ui.pages.journal_page import _signal_sparkline
 
 
 def _network(bssid=None, ssid="Test", encryption="WPA2", channel="6", **extra):
@@ -70,6 +71,62 @@ def test_compare_snapshots_reports_bssid_changes_and_omits_untracked_networks():
     }
     assert result["untracked"] == 2
     assert result["inconclusive"] is False
+
+
+def test_compare_snapshots_tracks_same_ssid_access_points_by_bssid():
+    previous = {
+        "networks": [
+            _network("00:11:22:33:44:55", ssid="Mesh", encryption="WPA2"),
+            _network("00:11:22:33:44:66", ssid="Mesh", encryption="WPA3"),
+        ],
+    }
+    current = {
+        "networks": [
+            _network("00:11:22:33:44:55", ssid="Mesh", encryption="WPA2"),
+            _network("00:11:22:33:44:77", ssid="Mesh", encryption="WPA2"),
+        ],
+    }
+
+    result = scan_history.compare_snapshots(previous, current)
+
+    assert {
+        (event["kind"], event["network"]["BSSID"])
+        for event in result["events"]
+    } == {
+        ("new", "00:11:22:33:44:77"),
+        ("not_seen", "00:11:22:33:44:66"),
+    }
+
+
+def test_signal_history_groups_quality_samples_by_bssid_and_preserves_gaps():
+    history = [
+        {
+            "networks": [
+                _network("00:11:22:33:44:55", ssid="Mesh", **{"Quality(%)": 40}),
+                _network("00:11:22:33:44:66", ssid="Mesh", **{"Quality(%)": 70}),
+            ],
+        },
+        {
+            "networks": [
+                _network("00:11:22:33:44:55", ssid="Mesh", **{"Quality(%)": 120}),
+            ],
+        },
+    ]
+
+    result = scan_history.signal_history(history)
+    samples = {
+        entry["network"]["BSSID"]: entry["qualities"]
+        for entry in result
+    }
+
+    assert samples == {
+        "00:11:22:33:44:55": [40, 100],
+        "00:11:22:33:44:66": [70, None],
+    }
+
+
+def test_signal_sparkline_shows_strength_and_missing_samples():
+    assert _signal_sparkline([0, 50, 100, None]) == "▁▅█-"
 
 
 def test_missing_encryption_data_is_not_assumed_to_be_an_open_network():
