@@ -206,9 +206,14 @@ class MainWindow(QMainWindow):
             if w.isRunning():
                 w.cancel()
         for page in self.pages:
-            worker = getattr(page, "worker", None)
-            if worker and worker.isRunning():
-                worker.cancel()
+            for worker in (
+                getattr(page, "worker", None),
+                getattr(page, "server_worker", None),
+            ):
+                if worker and worker.isRunning():
+                    worker.cancel()
+                    if worker is getattr(self.throughput_page, "server_worker", None):
+                        worker.wait(1000)
         self._workers.clear()
         super().closeEvent(event)
 

@@ -60,8 +60,10 @@ def test_four_network_tools_have_separate_pages_and_controls(monkeypatch):
 
     assert channel.analyze_button.text() == "Scan and analyze"
     assert inventory.refresh_button.text() == "Read local device cache"
-    assert throughput.address_edit.placeholderText() == "e.g. 192.168.1.20"
+    assert throughput.address_edit.placeholderText() == "e.g. 192.168.0.25"
     assert throughput.duration_box.maximum() == 30
+    assert throughput.server_button.text() == "Start local test server"
+    assert throughput.token_edit.placeholderText() == "Enter the key shown by the peer server"
     assert signal.interface_box.currentText() == "wlan0"
     assert signal.duration_box.maximum() == 300
     assert capabilities.interface_box.currentText() == "wlan0"

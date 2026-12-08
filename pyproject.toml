@@ -1,6 +1,6 @@
 [project]
 name = "wifisec-suite"
-version = "4.1.0"
+version = "4.1.5"
 description = "WiFi Security Suite - unified PySide6 app"
 readme = "README.md"
 license = { file = "LICENCE" }

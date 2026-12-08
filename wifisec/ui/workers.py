@@ -10,7 +10,10 @@ from wifisec.core.device_inventory import list_local_neighbors
 from wifisec.core.diagnostics import run_connection_diagnostics
 from wifisec.core.password_auditor import get_wifi_password, get_wifi_profiles
 from wifisec.core.signal_monitor import collect_signal_samples
-from wifisec.core.throughput_test import run_iperf3_client
+from wifisec.core.throughput_test import (
+    run_local_throughput_client,
+    run_local_throughput_server,
+)
 from wifisec.services.updater import check_for_updates
 
 
@@ -77,10 +80,23 @@ class DeviceInventoryWorker(Worker):
 
 
 class ThroughputWorker(Worker):
-    """Runs a bounded iperf3 client against a user-specified local server."""
+    """Runs a bounded local client test against a paired app server."""
 
-    def __init__(self, address, port, duration):
-        super().__init__(run_iperf3_client, address, port, duration)
+    def __init__(self, address, port, duration, token):
+        super().__init__(run_local_throughput_client, address, port, duration, token)
+
+
+class ThroughputServerWorker(Worker):
+    """Hosts one authenticated, temporary local throughput test."""
+    ready = Signal(object)
+
+    def __init__(self, port):
+        super().__init__(
+            run_local_throughput_server,
+            port,
+            ready_callback=self.ready.emit,
+            cancel_check=self.cancel_check,
+        )
 
 
 class SignalMonitorWorker(Worker):

@@ -37,7 +37,8 @@ The desktop interface includes:
   bands, security modes, and interface modes
 - Standalone passive channel-congestion analysis of nearby scan results
 - Read-only local device inventory from the OS neighbor cache (no active host probes)
-- Optional bounded `iperf3` client throughput test to a private/local server IP
+- Built-in bounded local throughput test between two paired WiFi Security Suite
+  devices; no `iperf3` installation or internet service required
 - Live signal monitor for the selected current Wi-Fi connection
 - Saved-profile and password auditing
 - Network assessment
@@ -71,9 +72,12 @@ and optional system tools. The application reports capabilities and errors
 through its interface; consult the relevant system-tool documentation for
 platform-specific setup.
 
-The throughput page requires `iperf3` installed on both devices and a server
-you control. It accepts only private, link-local, or loopback IP addresses and
-limits tests to 30 seconds; it does not start a server or install software.
+The throughput page can temporarily host a keyed local test server on one
+device and run a bounded client test from another. Both devices must be on a
+private/local network; the server accepts one authenticated test and closes
+after five minutes if unused. The test lasts at most 30 seconds and transfers
+data only between the paired app instances. Enter the server device's LAN IP,
+not the router's gateway address.
 
 The Pentest page disables its Linux-only monitor-mode options on Windows.
 Windows assessment supports open-network connections and saved-profile reuse.
