@@ -1,0 +1,71 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --extra dev --locked
+      - run: uv run --locked pytest
+      - run: uv run --locked ruff check .
+
+  build-windows:
+    needs: validate
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pip install .
+
+      - name: Build executable
+        run: pyinstaller wifi_suite.spec --noconfirm
+
+      - name: Prepare release bundle
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}"
+          $dest = "WiFiSecuritySuite-$version-windows-x64"
+          Copy-Item -Recurse dist/wifisec-suite "$dest"
+          @'
+          WiFi Security Suite $version
+          ============================
+
+          1. Unzip this folder anywhere (a tools/ subfolder is created on first run).
+          2. Run WiFiSecuritySuite.exe inside.
+          3. Optional: drop hashcat.exe, hcxpcapngtool.exe, etl2pcapng.exe
+             into tools/ to enable the Cracker page.
+
+          Use only on networks you own or are authorized to assess.
+          '@ -replace '\$version', $version | Out-File -Encoding utf8 "$dest/README.txt"
+          Compress-Archive -Path "$dest" -DestinationPath "WiFiSecuritySuite-$version-windows-x64.zip"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: WiFiSecuritySuite-*-windows-x64.zip
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: WiFiSecuritySuite-*-windows-x64.zip
+          generate_release_notes: true
