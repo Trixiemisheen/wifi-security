@@ -18,6 +18,7 @@ from wifisec.services import settings as settings_service
 from wifisec.services.admin_check import is_admin
 from wifisec.services.app_restart import AppRestartError, start_replacement_process
 from wifisec.ui.first_run_dialog import FirstRunDialog
+from wifisec.ui.pages.adapter_capabilities_page import AdapterCapabilitiesPage
 from wifisec.ui.pages.channel_analysis_page import ChannelAnalysisPage
 from wifisec.ui.pages.cracker_page import CrackerPage
 from wifisec.ui.pages.dashboard import DashboardPage
@@ -55,6 +56,7 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.scanner_page = ScannerPage()
         self.diagnostics_page = ConnectionDiagnosticsPage()
+        self.adapter_capabilities_page = AdapterCapabilitiesPage()
         self.channel_analysis_page = ChannelAnalysisPage()
         self.device_inventory_page = DeviceInventoryPage()
         self.throughput_page = ThroughputPage()
@@ -67,6 +69,7 @@ class MainWindow(QMainWindow):
             self.dashboard_page,
             self.scanner_page,
             self.diagnostics_page,
+            self.adapter_capabilities_page,
             self.channel_analysis_page,
             self.device_inventory_page,
             self.throughput_page,
@@ -87,6 +90,8 @@ class MainWindow(QMainWindow):
             self.scanner_page.set_default_interface)
         self.settings_page.default_interface_changed.connect(
             self.diagnostics_page.set_default_interface)
+        self.settings_page.default_interface_changed.connect(
+            self.adapter_capabilities_page.set_default_interface)
         self.settings_page.default_interface_changed.connect(
             self.channel_analysis_page.set_default_interface)
         self.settings_page.default_interface_changed.connect(

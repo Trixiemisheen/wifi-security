@@ -33,6 +33,8 @@ The desktop interface includes:
 - A dashboard and one-time first-launch overview of interfaces, privileges, and optional tools
 - Wi-Fi network scanning
 - Local connection diagnostics for Wi-Fi link, gateway reachability, and DNS lookup
+- Read-only adapter capability inspection for driver-reported Wi-Fi standards,
+  bands, security modes, and interface modes
 - Standalone passive channel-congestion analysis of nearby scan results
 - Read-only local device inventory from the OS neighbor cache (no active host probes)
 - Optional bounded `iperf3` client throughput test to a private/local server IP

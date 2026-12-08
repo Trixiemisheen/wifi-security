@@ -61,7 +61,7 @@ def _get_wifi_interfaces_windows():
         log_event(f"Failed to list Wi-Fi interfaces: {type(error).__name__}")
         return []
     for line in output.splitlines():
-        m = re.match(r"Name\s*:\s*(.+)", line.strip())
+        m = re.match(r"(?:Name|Nom)\s*:\s*(.+)", line.strip(), re.IGNORECASE)
         if m:
             interfaces.append(m.group(1).strip())
     return interfaces

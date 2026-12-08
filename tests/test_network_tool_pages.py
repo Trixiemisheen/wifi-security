@@ -4,10 +4,40 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication
 
+from wifisec.ui.pages.adapter_capabilities_page import AdapterCapabilitiesPage
 from wifisec.ui.pages.channel_analysis_page import ChannelAnalysisPage
 from wifisec.ui.pages.device_inventory_page import DeviceInventoryPage
 from wifisec.ui.pages.signal_monitor_page import SignalMonitorPage
 from wifisec.ui.pages.throughput_page import ThroughputPage
+
+
+def test_main_window_navigation_includes_adapter_capabilities(monkeypatch):
+    from wifisec.core import scanner
+    from wifisec.services import settings
+    from wifisec.ui import main_window
+    from wifisec.ui.sidebar import PAGES
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(scanner, "get_wifi_interfaces", lambda: [])
+    monkeypatch.setattr(
+        settings,
+        "load_settings",
+        lambda: {**settings.DEFAULTS, "default_interface": ""},
+    )
+    monkeypatch.setattr(main_window.MainWindow, "_start_update_check", lambda _self: None)
+    monkeypatch.setattr(main_window.QTimer, "singleShot", lambda *_args: None)
+
+    window = main_window.MainWindow()
+
+    assert window.stack.count() == len(PAGES)
+    assert [
+        window.sidebar.item(index).text()
+        for index in range(window.sidebar.count())
+    ] == [name for name, _shortcut in PAGES]
+    assert window.pages[3] is window.adapter_capabilities_page
+
+    window.close()
+    del app
 
 
 def test_four_network_tools_have_separate_pages_and_controls(monkeypatch):
@@ -26,6 +56,7 @@ def test_four_network_tools_have_separate_pages_and_controls(monkeypatch):
     inventory = DeviceInventoryPage()
     throughput = ThroughputPage()
     signal = SignalMonitorPage()
+    capabilities = AdapterCapabilitiesPage()
 
     assert channel.analyze_button.text() == "Scan and analyze"
     assert inventory.refresh_button.text() == "Read local device cache"
@@ -33,7 +64,18 @@ def test_four_network_tools_have_separate_pages_and_controls(monkeypatch):
     assert throughput.duration_box.maximum() == 30
     assert signal.interface_box.currentText() == "wlan0"
     assert signal.duration_box.maximum() == 300
+    assert capabilities.interface_box.currentText() == "wlan0"
+    capabilities.show_results({
+        "interface": "wlan0",
+        "driver": "iwlwifi",
+        "standards": ["802.11ax"],
+        "bands": ["2.4 GHz", "5 GHz"],
+    })
+    assert capabilities.table.item(0, 1).text() == "wlan0"
+    assert capabilities.table.item(1, 1).text() == "iwlwifi"
+    assert capabilities.table.item(6, 1).text() == "802.11ax"
+    assert capabilities.table.item(8, 1).text() == "Not reported"
 
-    for page in (channel, inventory, throughput, signal):
+    for page in (channel, inventory, throughput, signal, capabilities):
         page.close()
     del app

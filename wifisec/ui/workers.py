@@ -4,6 +4,7 @@ import traceback
 from PySide6.QtCore import QThread, Signal
 
 from wifisec.core import scanner
+from wifisec.core.adapter_capabilities import get_adapter_capabilities
 from wifisec.core.channel_analysis import analyze_channel_congestion
 from wifisec.core.device_inventory import list_local_neighbors
 from wifisec.core.diagnostics import run_connection_diagnostics
@@ -48,6 +49,13 @@ class ScanWorker(Worker):
     def _job(self, interface):
         nets = scanner.scan_wifi(interface)
         return scanner.security_assessment(nets)
+
+
+class AdapterCapabilitiesWorker(Worker):
+    """Reads reported capabilities for a selected local Wi-Fi interface."""
+
+    def __init__(self, interface):
+        super().__init__(get_adapter_capabilities, interface)
 
 
 class ChannelAnalysisWorker(Worker):
