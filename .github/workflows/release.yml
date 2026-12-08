@@ -11,14 +11,21 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v5
+      - name: Install Qt runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libegl1 libgl1
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
       - run: uv sync --extra dev --locked
       - run: uv run --locked pytest
       - run: uv run --locked ruff check .
+      - run: uv run --locked python -m compileall -q wifisec main.py
 
   build-windows:
     needs: validate
