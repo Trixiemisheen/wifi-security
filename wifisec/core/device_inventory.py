@@ -6,6 +6,7 @@ import re
 import subprocess
 
 IS_WINDOWS = os.name == "nt"
+WINDOWS_COMMAND_TIMEOUT = 30
 WINDOWS_NEIGHBOR_COMMAND = (
     "$ErrorActionPreference='Stop'; "
     "Get-NetNeighbor | Select-Object IPAddress,LinkLayerAddress,InterfaceAlias,State "
@@ -26,7 +27,7 @@ def _run(command):
             text=True,
             encoding="mbcs" if IS_WINDOWS else "utf-8",
             errors="replace",
-            timeout=10,
+            timeout=WINDOWS_COMMAND_TIMEOUT if IS_WINDOWS else 10,
             check=False,
         )
     except subprocess.TimeoutExpired as error:

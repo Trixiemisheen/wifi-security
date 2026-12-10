@@ -1,6 +1,6 @@
 [project]
 name = "wifisec-suite"
-version = "4.1.5"
+version = "4.1.6"
 description = "Cross-platform Wi-Fi security suite for authorized auditing, adapter diagnostics, and local network monitoring."
 readme = "README.md"
 license = { file = "LICENCE" }

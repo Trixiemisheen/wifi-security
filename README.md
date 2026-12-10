@@ -65,15 +65,18 @@ The desktop interface includes:
   scanner failure events (no raw logs, Wi-Fi identifiers, IP addresses, profiles,
   credentials, or full tool paths)
 
-The startup update option uses Git to check for and apply updates from the
-configured project remote. Disable it in Settings to avoid the automatic
-network check and update.
+The startup update option checks for updates. Git checkouts use the configured
+Git remote. Packaged Windows builds check the latest GitHub release; a newer
+release is offered to the user, and the downloaded package is verified against
+the release's SHA-256 manifest before it is staged and the app restarts.
+Disable startup updates in Settings to avoid the automatic check.
 
 The Settings page's manual update action always performs a fresh check,
-independent of whether startup checking already ran. Updates require Git and a
-valid upstream branch; Git errors are shown in the update status. After an
-update, the app offers to start a fresh process so the new Python modules load;
-declining leaves the current window running the currently loaded code.
+independent of whether startup checking already ran. Git checkout updates
+require Git and a valid upstream branch; Git errors are shown in the update
+status. Packaged Windows updates require an internet connection and a writable
+application folder. The updater preserves local data, reports, tools, and
+wordlists while replacing the application package.
 
 Some operations depend on the operating system, permissions, wireless adapter,
 and optional system tools. The application reports capabilities and errors

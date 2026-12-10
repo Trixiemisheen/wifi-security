@@ -66,20 +66,20 @@ class MainWindow(QMainWindow):
         self.settings_page = SettingsPage(self)
         self.dashboard_page = DashboardPage()
         self.pages = [
-            self.dashboard_page,
-            self.scanner_page,
-            self.diagnostics_page,
             self.adapter_capabilities_page,
             self.channel_analysis_page,
-            self.device_inventory_page,
-            self.throughput_page,
-            self.signal_monitor_page,
-            self.journal_page,
+            self.diagnostics_page,
+            CrackerPage(),
+            self.dashboard_page,
             self.fix_it_page,
+            self.signal_monitor_page,
+            self.device_inventory_page,
             PasswordPage(),
             PentestPage(),
-            CrackerPage(),
+            self.journal_page,
+            self.scanner_page,
             self.settings_page,
+            self.throughput_page,
         ]
         for page in self.pages:
             self.stack.addWidget(page)
@@ -120,12 +120,53 @@ class MainWindow(QMainWindow):
             return
         worker = UpdateWorker()
         worker.finished_ok.connect(self._on_update)
+        worker.failed.connect(
+            lambda details: QMessageBox.warning(self, "Update check failed", details)
+        )
         self._workers.append(worker)
         worker.start()
 
     def _on_update(self, status):
         if status == "updated":
             self.prompt_restart_after_update()
+        elif status.startswith("update-available:"):
+            version = status.split(":", 1)[1]
+            answer = QMessageBox.question(
+                self,
+                "Update available",
+                f"WiFi Security Suite {version} is available. Download and install it "
+                "now? The app will close and restart after the verified package is "
+                "staged.",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.Yes,
+            )
+            if answer == QMessageBox.Yes:
+                self._install_release_update()
+        elif status.startswith("update-scheduled:"):
+            QMessageBox.information(
+                self,
+                "Update ready",
+                "The verified update is staged. WiFi Security Suite will close, "
+                "replace its application files, and restart.",
+            )
+            self.exit_for_update()
+        elif status.startswith("failed:"):
+            QMessageBox.warning(self, "Update failed", status)
+
+    def _install_release_update(self):
+        worker = UpdateWorker(force=True)
+        worker.finished_ok.connect(self._on_update)
+        worker.failed.connect(
+            lambda details: QMessageBox.critical(self, "Update failed", details)
+        )
+        self._workers.append(worker)
+        worker.start()
+
+    def exit_for_update(self):
+        self.close()
+        app = QApplication.instance()
+        if app:
+            app.quit()
 
     def prompt_restart_after_update(self):
         answer = QMessageBox.question(

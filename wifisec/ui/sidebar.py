@@ -2,20 +2,20 @@
 from PySide6.QtWidgets import QListWidget, QListWidgetItem
 
 PAGES = [
-    ("Dashboard", "Ctrl+1"),
-    ("Scanner", "Ctrl+2"),
+    ("Adapter Capabilities", "Ctrl+1"),
+    ("Channel Congestion", "Ctrl+2"),
     ("Connection Diagnostics", "Ctrl+3"),
-    ("Adapter Capabilities", "Ctrl+4"),
-    ("Channel Congestion", "Ctrl+5"),
-    ("Local Device Inventory", "Ctrl+6"),
-    ("Throughput Test", "Ctrl+7"),
-    ("Live Signal Monitor", "Ctrl+8"),
-    ("Scan Journal", "Ctrl+9"),
+    ("Cracker", ""),
+    ("Dashboard", "Ctrl+4"),
     ("Fix-It Guide", ""),
+    ("Live Signal Monitor", "Ctrl+5"),
+    ("Local Device Inventory", "Ctrl+6"),
     ("Password Viewer", ""),
     ("Pentest", ""),
-    ("Cracker", ""),
+    ("Scan Journal", "Ctrl+7"),
+    ("Scanner", "Ctrl+8"),
     ("Settings", ""),
+    ("Throughput Test", "Ctrl+9"),
 ]
 
 

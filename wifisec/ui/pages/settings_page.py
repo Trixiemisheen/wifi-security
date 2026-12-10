@@ -83,12 +83,12 @@ class SettingsPage(QWidget):
         privacy_note = QLabel(
             "The app stores scan history and reports on this device; it does not "
             "upload those files or scan data. If this project folder is synced by "
-            "another service, that service may copy them. Optional Git-based update "
-            "checks contact the configured project remote and may download updates, "
-            "but do not send scan history. Backups include settings and scan history, "
-            "including observed SSIDs, BSSIDs, and any custom wordlist path, and are "
-            "saved only to a location you choose. Disable startup updates above to "
-            "avoid the automatic check.")
+            "another service, that service may copy them. Git checkouts use their "
+            "configured remote; packaged Windows builds check GitHub Releases and "
+            "can download a verified update. Update checks do not send scan history. "
+            "Backups include settings and scan history, including observed SSIDs, "
+            "BSSIDs, and any custom wordlist path, and are saved only to a location "
+            "you choose. Disable startup updates above to avoid the automatic check.")
         privacy_note.setWordWrap(True)
         privacy_layout.addWidget(privacy_note)
         privacy_paths = QLabel(
@@ -184,6 +184,17 @@ class SettingsPage(QWidget):
                     "Updates applied",
                     "The update is on disk. Close and reopen the app to load it.",
                 )
+        elif status.startswith("update-scheduled:"):
+            QMessageBox.information(
+                self,
+                "Update ready",
+                "The verified update is staged. The app will close and restart "
+                "to complete installation.",
+            )
+            if self._window and hasattr(self._window, "exit_for_update"):
+                self._window.exit_for_update()
+        elif status.startswith("failed:"):
+            QMessageBox.warning(self, "Update failed", status)
         else:
             QMessageBox.information(self, "Updates", f"Status: {status}.")
 

@@ -6,7 +6,7 @@ from PySide6.QtCore import QThread, Signal
 from wifisec.core import scanner
 from wifisec.core.adapter_capabilities import get_adapter_capabilities
 from wifisec.core.channel_analysis import analyze_channel_congestion
-from wifisec.core.device_inventory import list_local_neighbors
+from wifisec.core.device_inventory import DeviceInventoryError, list_local_neighbors
 from wifisec.core.diagnostics import run_connection_diagnostics
 from wifisec.core.password_auditor import get_wifi_password, get_wifi_profiles
 from wifisec.core.signal_monitor import collect_signal_samples
@@ -78,6 +78,14 @@ class DeviceInventoryWorker(Worker):
 
     def __init__(self):
         super().__init__(list_local_neighbors)
+
+    def run(self):
+        try:
+            self.finished_ok.emit(self._fn(*self._args, **self._kwargs))
+        except DeviceInventoryError as error:
+            self.failed.emit(str(error))
+        except Exception:
+            self.failed.emit(traceback.format_exc(limit=5))
 
 
 class ThroughputWorker(Worker):

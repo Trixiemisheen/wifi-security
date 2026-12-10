@@ -60,7 +60,8 @@ jobs:
         run: |
           $version = "${{ github.ref_name }}"
           $dest = "WiFiSecuritySuite-$version-windows-x64"
-          Copy-Item -Recurse dist/wifisec-suite "$dest"
+          New-Item -ItemType Directory -Path "$dest" | Out-Null
+          Copy-Item -Path "dist/wifisec-suite/*" -Destination "$dest" -Recurse
           @'
           WiFi Security Suite $version
           ============================
@@ -72,7 +73,10 @@ jobs:
 
           Use only on networks you own or are authorized to assess.
           '@ -replace '\$version', $version | Out-File -Encoding utf8 "$dest/README.txt"
-          Compress-Archive -Path "$dest" -DestinationPath "WiFiSecuritySuite-$version-windows-x64.zip"
+          $archive = "WiFiSecuritySuite-$version-windows-x64.zip"
+          Compress-Archive -Path "$dest/*" -DestinationPath $archive
+          $hash = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
+          "$hash  $archive" | Out-File -Encoding ascii SHA256SUMS.txt
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -83,5 +87,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: WiFiSecuritySuite-*-windows-x64.zip
+          files: |
+            WiFiSecuritySuite-*-windows-x64.zip
+            SHA256SUMS.txt
           generate_release_notes: true

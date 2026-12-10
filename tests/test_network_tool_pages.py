@@ -34,7 +34,11 @@ def test_main_window_navigation_includes_adapter_capabilities(monkeypatch):
         window.sidebar.item(index).text()
         for index in range(window.sidebar.count())
     ] == [name for name, _shortcut in PAGES]
-    assert window.pages[3] is window.adapter_capabilities_page
+    assert [name for name, _shortcut in PAGES] == sorted(
+        name for name, _shortcut in PAGES
+    )
+    assert window.pages[0] is window.adapter_capabilities_page
+    assert window.pages[-1] is window.throughput_page
 
     window.close()
     del app
