@@ -40,6 +40,36 @@ def test_main_window_navigation_includes_adapter_capabilities(monkeypatch):
     del app
 
 
+def test_main_window_smoke_mode_skips_startup_network_work(monkeypatch):
+    from wifisec.core import scanner
+    from wifisec.services import settings
+    from wifisec.ui import main_window
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(scanner, "get_wifi_interfaces", lambda: [])
+    monkeypatch.setattr(
+        settings,
+        "load_settings",
+        lambda: {**settings.DEFAULTS, "default_interface": ""},
+    )
+    monkeypatch.setattr(
+        main_window.MainWindow,
+        "_start_update_check",
+        lambda _self: (_ for _ in ()).throw(AssertionError("updater started")),
+    )
+    monkeypatch.setattr(
+        main_window.QTimer,
+        "singleShot",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("startup guide scheduled")),
+    )
+
+    window = main_window.MainWindow(smoke_test=True)
+
+    assert window.stack.count() == len(window.pages)
+    window.close()
+    del app
+
+
 def test_four_network_tools_have_separate_pages_and_controls(monkeypatch):
     from wifisec.core import scanner
     from wifisec.services import settings

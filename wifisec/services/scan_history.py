@@ -31,6 +31,11 @@ def load_history():
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise ScanHistoryError(f"Could not read local scan history: {error}") from error
 
+    return validate_history(history)
+
+
+def validate_history(history):
+    """Validate the persisted scan-history structure and return it unchanged."""
     if not isinstance(history, list):
         raise ScanHistoryError("Local scan history has an invalid format.")
     for snapshot in history:

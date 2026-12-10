@@ -31,6 +31,9 @@ the application with `uv run python main.py`.
 The desktop interface includes:
 
 - A dashboard and one-time first-launch overview of interfaces, privileges, and optional tools
+- One-click Wi-Fi health report combining a fresh passive scan, connection checks,
+  adapter capabilities, and channel observations; network identifiers and local
+  gateway/DNS addresses are omitted
 - Wi-Fi network scanning
 - Local connection diagnostics for Wi-Fi link, gateway reachability, and DNS lookup
 - Read-only adapter capability inspection for driver-reported Wi-Fi standards,
@@ -56,6 +59,11 @@ The desktop interface includes:
   identifier anonymization (enabled by default)
 - Password auditing tools
 - Application settings
+- Local settings and scan-history backup/restore, with a content summary before
+  restoring; backups contain observed SSIDs, BSSIDs, and any custom wordlist path
+- Privacy-filtered support bundle with system/app versions and allow-listed
+  scanner failure events (no raw logs, Wi-Fi identifiers, IP addresses, profiles,
+  credentials, or full tool paths)
 
 The startup update option uses Git to check for and apply updates from the
 configured project remote. Disable it in Settings to avoid the automatic
@@ -111,6 +119,10 @@ Run the test suite and lint checks with:
 uv run pytest
 uv run ruff check .
 ```
+
+The tagged Windows release workflow also launches the packaged executable in an
+offscreen smoke-test mode and switches through its core screens without running
+startup updates or first-run dialogs.
 
 ## Contact
 

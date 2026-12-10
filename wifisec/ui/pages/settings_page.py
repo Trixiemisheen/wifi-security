@@ -1,8 +1,12 @@
 """Settings page."""
+import os
+from datetime import datetime
+
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QFileDialog,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -17,13 +21,24 @@ from wifisec.core import scanner
 from wifisec.core.config import DATA_DIR, REPORTS_DIR, TOOL_VERSION
 from wifisec.services import scan_history
 from wifisec.services import settings as settings_service
+from wifisec.services.local_backup import (
+    LocalBackupError,
+    inspect_backup,
+    restore_backup,
+    save_backup,
+)
 from wifisec.services.security_passport import save_clean_security_passport
+from wifisec.services.support_bundle import (
+    SupportBundleError,
+    save_support_bundle,
+)
 from wifisec.ui.theme import THEMES
 from wifisec.ui.workers import UpdateWorker
 
 
 class SettingsPage(QWidget):
     history_cleared = Signal()
+    history_restored = Signal()
     default_interface_changed = Signal(str)
 
     def __init__(self, parent=None):
@@ -70,8 +85,10 @@ class SettingsPage(QWidget):
             "upload those files or scan data. If this project folder is synced by "
             "another service, that service may copy them. Optional Git-based update "
             "checks contact the configured project remote and may download updates, "
-            "but do not send scan history. Disable startup updates above to avoid "
-            "the automatic check.")
+            "but do not send scan history. Backups include settings and scan history, "
+            "including observed SSIDs, BSSIDs, and any custom wordlist path, and are "
+            "saved only to a location you choose. Disable startup updates above to "
+            "avoid the automatic check.")
         privacy_note.setWordWrap(True)
         privacy_layout.addWidget(privacy_note)
         privacy_paths = QLabel(
@@ -89,8 +106,20 @@ class SettingsPage(QWidget):
         clear_history_btn = QPushButton("Clear scan history")
         clear_history_btn.clicked.connect(self.clear_scan_history)
         privacy_buttons.addWidget(clear_history_btn)
+        support_bundle_btn = QPushButton("Export support bundle")
+        support_bundle_btn.clicked.connect(self.export_support_bundle)
+        privacy_buttons.addWidget(support_bundle_btn)
         privacy_buttons.addStretch()
         privacy_layout.addLayout(privacy_buttons)
+        backup_buttons = QHBoxLayout()
+        backup_btn = QPushButton("Back up settings & scan history")
+        backup_btn.clicked.connect(self.create_local_backup)
+        backup_buttons.addWidget(backup_btn)
+        restore_btn = QPushButton("Restore from backup")
+        restore_btn.clicked.connect(self.restore_local_backup)
+        backup_buttons.addWidget(restore_btn)
+        backup_buttons.addStretch()
+        privacy_layout.addLayout(backup_buttons)
         layout.addWidget(privacy_box)
 
         layout.addStretch()
@@ -200,3 +229,110 @@ class SettingsPage(QWidget):
         self.history_cleared.emit()
         QMessageBox.information(
             self, "Scan history cleared", "Local scan history was deleted.")
+
+    def export_support_bundle(self):
+        answer = QMessageBox.question(
+            self,
+            "Export support bundle",
+            "The bundle includes app/system versions, optional-tool availability, "
+            "and allow-listed scanner failure events. It excludes raw logs, SSIDs, "
+            "BSSIDs, IP addresses, saved profiles, credentials, and full tool paths. "
+            "Review the exported JSON before sharing it.",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        default_name = (
+            f"wifisec_support_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        )
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save support bundle",
+            os.path.join(REPORTS_DIR, default_name),
+            "JSON files (*.json)",
+        )
+        if not path:
+            return
+        try:
+            saved_path = save_support_bundle(path)
+        except SupportBundleError as error:
+            QMessageBox.critical(self, "Could not export support bundle", str(error))
+            return
+        QMessageBox.information(
+            self,
+            "Support bundle saved",
+            f"The privacy-filtered bundle was saved locally:\n{saved_path}",
+        )
+
+    def create_local_backup(self):
+        default_name = (
+            f"wifisec_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+            ".wifisec-backup.json"
+        )
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Back up settings and scan history",
+            os.path.join(REPORTS_DIR, default_name),
+            "Wi-Fi Security Suite backup (*.wifisec-backup.json)",
+        )
+        if not path:
+            return
+        try:
+            saved_path = save_backup(path)
+        except LocalBackupError as error:
+            QMessageBox.critical(self, "Could not create backup", str(error))
+            return
+        QMessageBox.information(
+            self,
+            "Backup saved",
+            f"Settings and scan history were saved locally:\n{saved_path}\n\n"
+            "The backup includes observed SSIDs, BSSIDs, and any custom wordlist "
+            "path. Keep it somewhere private and review it before sharing.",
+        )
+
+    def restore_local_backup(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Restore settings and scan history",
+            "",
+            "Wi-Fi Security Suite backup (*.wifisec-backup.json);;JSON files (*.json)",
+        )
+        if not path:
+            return
+        try:
+            preview = inspect_backup(path)
+        except LocalBackupError as error:
+            QMessageBox.critical(self, "Could not read backup", str(error))
+            return
+
+        answer = QMessageBox.question(
+            self,
+            "Restore local backup?",
+            f"Backup created: {preview['created_at']}\n"
+            f"Settings entries: {len(preview['settings_keys'])}\n"
+            f"Scan snapshots: {preview['snapshots']}\n"
+            f"Network observations: {preview['network_observations']}\n\n"
+            "Restoring replaces current settings and scan history. The backup "
+            "contains observed network names and BSSIDs. Continue?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            restore_backup(path)
+        except LocalBackupError as error:
+            QMessageBox.critical(self, "Could not restore backup", str(error))
+            return
+        self.default_interface_box.clear()
+        self.refresh_interfaces()
+        self.load()
+        self.default_interface_changed.emit(
+            settings_service.load_settings()["default_interface"]
+        )
+        if self._window and hasattr(self._window, "apply_theme"):
+            self._window.apply_theme()
+        self.history_restored.emit()
+        QMessageBox.information(
+            self, "Backup restored", "Settings and scan history were restored.")

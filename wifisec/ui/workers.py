@@ -15,6 +15,7 @@ from wifisec.core.throughput_test import (
     run_local_throughput_server,
 )
 from wifisec.services.updater import check_for_updates
+from wifisec.services.wifi_health import collect_wifi_health_report
 
 
 class Worker(QThread):
@@ -120,6 +121,13 @@ class DiagnosticsWorker(Worker):
 
     def __init__(self, interface):
         super().__init__(run_connection_diagnostics, interface)
+
+
+class HealthReportWorker(Worker):
+    """Collects a local scan and builds a privacy-conscious health report."""
+
+    def __init__(self, interface):
+        super().__init__(collect_wifi_health_report, interface)
 
 
 class PasswordWorker(Worker):

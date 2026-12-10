@@ -46,6 +46,15 @@ jobs:
       - name: Build executable
         run: pyinstaller wifi_suite.spec --noconfirm
 
+      - name: Smoke-test packaged app
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          & "dist/wifisec-suite/WiFiSecuritySuite.exe" --smoke-test
+          if ($LASTEXITCODE -ne 0) {
+            throw "Packaged application smoke test failed with exit code $LASTEXITCODE"
+          }
+
       - name: Prepare release bundle
         shell: pwsh
         run: |

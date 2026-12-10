@@ -38,7 +38,7 @@ from wifisec.ui.workers import UpdateWorker
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, smoke_test=False):
         super().__init__()
         self.setWindowTitle(f"{TOOL_NAME}")
         self.resize(1100, 700)
@@ -98,6 +98,8 @@ class MainWindow(QMainWindow):
             self.signal_monitor_page.set_default_interface)
         self.settings_page.history_cleared.connect(self.journal_page.refresh)
         self.settings_page.history_cleared.connect(self.fix_it_page.refresh)
+        self.settings_page.history_restored.connect(self.journal_page.refresh)
+        self.settings_page.history_restored.connect(self.fix_it_page.refresh)
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
 
@@ -105,8 +107,9 @@ class MainWindow(QMainWindow):
         self.sidebar.setCurrentRow(0)
 
         self.apply_theme()
-        self._start_update_check()
-        QTimer.singleShot(0, self._show_startup_guides)
+        if not smoke_test:
+            self._start_update_check()
+            QTimer.singleShot(0, self._show_startup_guides)
 
     def apply_theme(self):
         s = settings_service.load_settings()

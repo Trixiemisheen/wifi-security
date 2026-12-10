@@ -2,8 +2,10 @@
 import os
 import subprocess
 import sys
+from datetime import datetime
 
 from PySide6.QtWidgets import (
+    QFileDialog,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -14,7 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wifisec.core.config import TOOL_NAME, TOOL_VERSION
+from wifisec.core.config import REPORTS_DIR, TOOL_NAME, TOOL_VERSION
 from wifisec.core.scanner import IS_WINDOWS, get_wifi_interfaces
 from wifisec.core.toolchain import (
     INSTALL_HINTS,
@@ -23,17 +25,20 @@ from wifisec.core.toolchain import (
     ensure_tools_dir,
     tool_report,
 )
+from wifisec.services import settings as settings_service
 from wifisec.services.admin_check import is_admin, privilege_warning
 from wifisec.services.elevation import (
     ElevationError,
     elevation_supported,
     launch_elevated,
 )
+from wifisec.ui.workers import HealthReportWorker
 
 
 class DashboardPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.worker = None
         layout = QVBoxLayout(self)
 
         title = QLabel(f"{TOOL_NAME} v{TOOL_VERSION}")
@@ -65,13 +70,22 @@ class DashboardPage(QWidget):
         refresh.clicked.connect(self.refresh)
         open_tools = QPushButton("Open tools folder")
         open_tools.clicked.connect(self.open_tools_folder)
+        self.health_report_button = QPushButton("Create Wi-Fi health report")
+        self.health_report_button.clicked.connect(self.create_health_report)
         self.elevate_button = QPushButton()
         self.elevate_button.clicked.connect(self.run_elevated)
         buttons.addWidget(refresh)
         buttons.addWidget(open_tools)
+        buttons.addWidget(self.health_report_button)
         buttons.addWidget(self.elevate_button)
         buttons.addStretch()
         layout.addLayout(buttons)
+
+        self.health_report_status = QLabel(
+            "The health report uses a fresh local scan and omits network identifiers."
+        )
+        self.health_report_status.setWordWrap(True)
+        layout.addWidget(self.health_report_status)
 
         hint = QLabel(
             "Windows design: capture on Windows (netsh trace, experimental) or import "
@@ -83,6 +97,62 @@ class DashboardPage(QWidget):
         layout.addStretch()
 
         self.refresh()
+
+    def create_health_report(self):
+        if self.worker and self.worker.isRunning():
+            return
+        interfaces = get_wifi_interfaces()
+        preferred = settings_service.load_settings()["default_interface"]
+        interface = preferred if preferred in interfaces else (
+            interfaces[0] if interfaces else None
+        )
+        filename = f"wifi_health_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save Wi-Fi health report",
+            os.path.join(REPORTS_DIR, filename),
+            "Text files (*.txt)",
+        )
+        if not path:
+            return
+
+        self.health_report_button.setEnabled(False)
+        self.health_report_status.setText("Collecting local Wi-Fi health details...")
+        self.worker = HealthReportWorker(interface)
+        self.worker.finished_ok.connect(
+            lambda report: self.save_health_report(path, report)
+        )
+        self.worker.failed.connect(self.on_health_report_error)
+        self.worker.finished.connect(self.on_health_report_done)
+        self.worker.start()
+
+    def save_health_report(self, path, report):
+        try:
+            os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+            with open(path, "w", encoding="utf-8") as report_file:
+                report_file.write(report)
+        except OSError as error:
+            self.health_report_status.setText("Could not save the health report.")
+            QMessageBox.critical(
+                self, "Could not save report", f"Could not save the report:\n{error}"
+            )
+            return
+        self.health_report_status.setText(f"Health report saved locally: {path}")
+        QMessageBox.information(
+            self,
+            "Health report saved",
+            f"The report was saved locally:\n{path}\n\n"
+            "Network names, BSSIDs, gateway addresses, and DNS server addresses "
+            "are omitted.",
+        )
+
+    def on_health_report_error(self, details):
+        self.health_report_status.setText("Could not collect the health report.")
+        QMessageBox.critical(self, "Health report failed", details)
+
+    def on_health_report_done(self):
+        self.health_report_button.setEnabled(True)
+        self.health_report_button.setText("Create Wi-Fi health report")
 
     def refresh(self):
         ifaces = get_wifi_interfaces()
