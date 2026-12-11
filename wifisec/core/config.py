@@ -1,7 +1,37 @@
 """Central configuration for WiFi Security Suite."""
 import os
+import posixpath
+import sys
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+def _get_base_dir(module_file):
+    module_dir = os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(module_file)
+    )))
+    if not getattr(sys, "frozen", False):
+        return module_dir
+
+    if sys.platform.startswith("linux") and os.environ.get("APPIMAGE"):
+        data_home = os.environ.get("XDG_DATA_HOME", "")
+        if not posixpath.isabs(data_home):
+            data_home = posixpath.join(posixpath.expanduser("~"), ".local", "share")
+        return posixpath.join(data_home, "wifisec-suite")
+
+    executable_dir = os.path.dirname(os.path.abspath(sys.executable))
+    extraction_dir = getattr(sys, "_MEIPASS", "")
+    if extraction_dir:
+        try:
+            if os.path.normcase(os.path.commonpath((
+                os.path.abspath(extraction_dir),
+                executable_dir,
+            ))) == os.path.normcase(executable_dir):
+                return module_dir
+        except ValueError:
+            pass
+    return executable_dir
+
+
+BASE_DIR = _get_base_dir(__file__)
 DATA_DIR = os.path.join(BASE_DIR, "data")
 LOGS_DIR = os.path.join(BASE_DIR, "logs")
 REPORTS_DIR = os.path.join(BASE_DIR, "reports")

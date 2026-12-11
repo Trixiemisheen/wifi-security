@@ -4,9 +4,18 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag used to name the generated assets"
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  BUILD_VERSION: ${{ inputs.release_tag || github.ref_name }}
 
 jobs:
   validate:
@@ -43,51 +52,147 @@ jobs:
           pip install pyinstaller
           pip install .
 
-      - name: Build executable
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $compiler)) {
+            choco install innosetup --yes --no-progress
+          }
+
+      - name: Build Windows packages
         run: pyinstaller wifi_suite.spec --noconfirm
 
-      - name: Smoke-test packaged app
+      - name: Build portable executable
+        run: pyinstaller wifi_suite_onefile.spec --noconfirm
+
+      - name: Smoke-test packaged apps
         shell: pwsh
         run: |
           $env:QT_QPA_PLATFORM = "offscreen"
-          & "dist/wifisec-suite/WiFiSecuritySuite.exe" --smoke-test
-          if ($LASTEXITCODE -ne 0) {
-            throw "Packaged application smoke test failed with exit code $LASTEXITCODE"
+          $folderProcess = Start-Process `
+            -FilePath "dist/wifisec-suite/WiFiSecuritySuite.exe" `
+            -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($folderProcess.ExitCode -ne 0) {
+            throw "Windows folder-package smoke test failed with exit code $($folderProcess.ExitCode)"
+          }
+          $portableProcess = Start-Process `
+            -FilePath "dist/WiFiSecuritySuite.exe" `
+            -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($portableProcess.ExitCode -ne 0) {
+            throw "Windows portable smoke test failed with exit code $($portableProcess.ExitCode)"
           }
 
-      - name: Prepare release bundle
+      - name: Build installer and stage Windows artifacts
         shell: pwsh
         run: |
-          $version = "${{ github.ref_name }}"
-          $dest = "WiFiSecuritySuite-$version-windows-x64"
-          New-Item -ItemType Directory -Path "$dest" | Out-Null
-          Copy-Item -Path "dist/wifisec-suite/*" -Destination "$dest" -Recurse
-          @'
-          WiFi Security Suite $version
-          ============================
-
-          1. Unzip this folder anywhere (a tools/ subfolder is created on first run).
-          2. Run WiFiSecuritySuite.exe inside.
-          3. Optional: drop hashcat.exe, hcxpcapngtool.exe, etl2pcapng.exe
-             into tools/ to enable the Cracker page.
-
-          Use only on networks you own or are authorized to assess.
-          '@ -replace '\$version', $version | Out-File -Encoding utf8 "$dest/README.txt"
-          $archive = "WiFiSecuritySuite-$version-windows-x64.zip"
-          Compress-Archive -Path "$dest/*" -DestinationPath $archive
-          $hash = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
-          "$hash  $archive" | Out-File -Encoding ascii SHA256SUMS.txt
+          $version = $env:BUILD_VERSION
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $compiler)) {
+            throw "Inno Setup compiler was not found at $compiler"
+          }
+          & $compiler "installer/WiFiSecuritySuite.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE"
+          }
+          $assetDir = "release-assets"
+          New-Item -ItemType Directory -Path $assetDir | Out-Null
+          Copy-Item "dist/WiFiSecuritySuite.exe" `
+            "$assetDir/WiFiSecuritySuite-$version-portable.exe"
+          Copy-Item "dist/installer/WiFiSecuritySuite-$version-Setup.exe" $assetDir
+          $folder = "WiFiSecuritySuite-$version-windows-x64"
+          New-Item -ItemType Directory -Path $folder | Out-Null
+          Copy-Item -Path "dist/wifisec-suite/*" -Destination $folder -Recurse
+          Copy-Item "packaging/windows/README.txt" "$folder/README.txt"
+          Compress-Archive -Path "$folder/*" `
+            -DestinationPath "$assetDir/WiFiSecuritySuite-$version-windows-x64.zip"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: windows-build
-          path: WiFiSecuritySuite-*-windows-x64.zip
+          name: windows-distribution
+          path: release-assets/*
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+  build-linux-appimage:
+    needs: validate
+    runs-on: ubuntu-24.04
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
         with:
-          files: |
-            WiFiSecuritySuite-*-windows-x64.zip
-            SHA256SUMS.txt
-          generate_release_notes: true
+          python-version: "3.12"
+
+      - name: Install AppImage runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libegl1 libgl1 libfuse2
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - run: uv sync --python 3.12 --extra dev --locked
+      - run: uv pip install --python .venv/bin/python pyinstaller
+      - run: uv run --python 3.12 --locked pyinstaller wifi_suite_onefile.spec --noconfirm
+
+      - name: Build and smoke-test AppImage
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${BUILD_VERSION}"
+          appdir="$RUNNER_TEMP/WiFiSecuritySuite.AppDir"
+          mkdir -p "$appdir/usr/bin" \
+            "$appdir/usr/share/icons/hicolor/scalable/apps"
+          cp dist/WiFiSecuritySuite "$appdir/usr/bin/WiFiSecuritySuite"
+          cp packaging/linux/AppRun "$appdir/AppRun"
+          cp packaging/linux/wifisec-suite.desktop "$appdir/wifisec-suite.desktop"
+          cp packaging/linux/wifisec-suite.svg "$appdir/wifisec-suite.svg"
+          cp packaging/linux/wifisec-suite.svg \
+            "$appdir/usr/share/icons/hicolor/scalable/apps/wifisec-suite.svg"
+          chmod +x "$appdir/AppRun"
+
+          curl --fail --location --silent --show-error \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage \
+            --output "$RUNNER_TEMP/appimagetool"
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          APPIMAGE_EXTRACT_AND_RUN=1 "$RUNNER_TEMP/appimagetool" \
+            --no-appstream "$appdir" \
+            "WiFiSecuritySuite-${version}-x86_64.AppImage"
+
+          APPIMAGE_EXTRACT_AND_RUN=1 \
+            "WiFiSecuritySuite-${version}-x86_64.AppImage" --smoke-test
+          mkdir -p release-assets
+          mv "WiFiSecuritySuite-${version}-x86_64.AppImage" release-assets/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage
+          path: release-assets/*
+
+  assemble-release-assets:
+    needs: [build-windows, build-linux-appimage]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-distribution
+          path: release-assets
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-appimage
+          path: release-assets
+
+      - name: Generate checksums
+        run: |
+          cd release-assets
+          sha256sum WiFiSecuritySuite-* > SHA256SUMS.txt
+
+      - name: Upload combined distribution artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiFiSecuritySuite-${{ env.BUILD_VERSION }}-release-assets
+          path: release-assets/*
