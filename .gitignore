@@ -5,6 +5,9 @@ logs/
 reports/
 *.log
 attack_work/
+build/
+dist/
+release-assets/
 *.cap
 *.pcapng
 wordlist.txt
