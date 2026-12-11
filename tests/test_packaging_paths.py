@@ -1,7 +1,10 @@
+import ntpath
+
 from wifisec.core import config
 
 
 def test_frozen_onedir_uses_bundled_internal_data_directory(monkeypatch):
+    monkeypatch.setattr(config.os, "path", ntpath)
     monkeypatch.setattr(config.sys, "frozen", True, raising=False)
     monkeypatch.setattr(config.sys, "platform", "win32")
     monkeypatch.setattr(config.sys, "executable", r"C:\Suite\WiFiSecuritySuite.exe")
@@ -16,6 +19,7 @@ def test_frozen_onedir_uses_bundled_internal_data_directory(monkeypatch):
 
 
 def test_frozen_onefile_uses_directory_next_to_executable(monkeypatch):
+    monkeypatch.setattr(config.os, "path", ntpath)
     monkeypatch.setattr(config.sys, "frozen", True, raising=False)
     monkeypatch.setattr(config.sys, "platform", "win32")
     monkeypatch.setattr(config.sys, "executable", r"C:\Portable\WiFiSecuritySuite.exe")
