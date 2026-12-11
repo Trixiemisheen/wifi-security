@@ -9,7 +9,26 @@ authorized to assess.
 - Python 3.10 or newer
 - [uv](https://docs.astral.sh/uv/)
 
-## Install and run
+## Download and install
+
+Download the latest release from [GitHub Releases](https://github.com/Trixiemisheen/wifi-security/releases/latest).
+For Windows, choose one of these packages:
+
+- **Setup installer** (`WiFiSecuritySuite-v<version>-Setup.exe`): recommended;
+  installs for the current user without requiring administrator privileges.
+- **Portable executable** (`WiFiSecuritySuite-v<version>-portable.exe`): run
+  without installing, from a folder where you have write access.
+- **Folder ZIP** (`WiFiSecuritySuite-v<version>-windows-x64.zip`): extract it,
+  then run `WiFiSecuritySuite.exe` from the extracted folder.
+
+Before running a package, compare its SHA-256 hash with the matching entry in
+`SHA256SUMS.txt` from the same release.
+
+This release does not include a Linux AppImage. Linux users can install and run
+from source with `uv` as described below; an AppImage is planned for the next
+release.
+
+## Install and run from source
 
 Install the application and its development dependencies:
 
