@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=WiFi Security Suite
+Comment=Authorized Wi-Fi auditing and local network diagnostics
+Exec=WiFiSecuritySuite
+Icon=wifisec-suite
+Type=Application
+Categories=Network;Security;
+Terminal=false
