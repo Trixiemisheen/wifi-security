@@ -45,7 +45,7 @@ RESULTS_FILE = os.path.join(DATA_DIR, "network.csv")
 SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
 
 TOOL_NAME = "WiFi Security Suite"
-TOOL_VERSION = "4.1.6"
+TOOL_VERSION = "4.1.7"
 AUTHOR = "Trixie Misheen"
 BANNER_CREDIT = f"{TOOL_NAME} v{TOOL_VERSION} | Created by {AUTHOR}"
 

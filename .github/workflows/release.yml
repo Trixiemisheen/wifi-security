@@ -91,7 +91,8 @@ jobs:
           if (-not (Test-Path $compiler)) {
             throw "Inno Setup compiler was not found at $compiler"
           }
-          & $compiler "installer/WiFiSecuritySuite.iss"
+          $installerVersion = $version.TrimStart('v')
+          & $compiler "/DAppVersion=$installerVersion" "installer/WiFiSecuritySuite.iss"
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup failed with exit code $LASTEXITCODE"
           }

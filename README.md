@@ -6,6 +6,8 @@ authorized to assess.
 
 ## Requirements
 
+These tools are required only when installing from source:
+
 - Python 3.10 or newer
 - [uv](https://docs.astral.sh/uv/)
 
@@ -24,9 +26,16 @@ For Windows, choose one of these packages:
 Before running a package, compare its SHA-256 hash with the matching entry in
 `SHA256SUMS.txt` from the same release.
 
-This release does not include a Linux AppImage. Linux users can install and run
-from source with `uv` as described below; an AppImage is planned for the next
-release.
+For Linux x86_64, download `WiFiSecuritySuite-v<version>-x86_64.AppImage` and
+run it:
+
+```bash
+chmod +x WiFiSecuritySuite-v<version>-x86_64.AppImage
+./WiFiSecuritySuite-v<version>-x86_64.AppImage
+```
+
+If AppImages are not supported on your system, use the source installation
+instructions below. Optional system tools are not bundled with these packages.
 
 ## Install and run from source
 
