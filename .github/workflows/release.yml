@@ -129,7 +129,19 @@ jobs:
       - name: Install AppImage runtime dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libegl1 libgl1 libfuse2
+          sudo apt-get install --yes \
+            libegl1 \
+            libgl1 \
+            libfuse2 \
+            libxcb-cursor0 \
+            libxcb-icccm4 \
+            libxcb-image0 \
+            libxcb-keysyms1 \
+            libxcb-render-util0 \
+            libxcb-shape0 \
+            libxcb-util1 \
+            libxcb-xkb1 \
+            libxkbcommon-x11-0
 
       - uses: astral-sh/setup-uv@v6
         with:
@@ -164,7 +176,7 @@ jobs:
             "WiFiSecuritySuite-${version}-x86_64.AppImage"
 
           APPIMAGE_EXTRACT_AND_RUN=1 \
-            "WiFiSecuritySuite-${version}-x86_64.AppImage" --smoke-test
+            "./WiFiSecuritySuite-${version}-x86_64.AppImage" --smoke-test
           mkdir -p release-assets
           mv "WiFiSecuritySuite-${version}-x86_64.AppImage" release-assets/
 
