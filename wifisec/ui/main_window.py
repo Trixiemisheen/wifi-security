@@ -119,12 +119,22 @@ class MainWindow(QMainWindow):
         if not self._settings.get("update_on_startup", True):
             return
         worker = UpdateWorker()
-        worker.finished_ok.connect(self._on_update)
-        worker.failed.connect(
-            lambda details: QMessageBox.warning(self, "Update check failed", details)
-        )
+        worker.finished_ok.connect(self._on_startup_update)
+        worker.failed.connect(self._on_startup_update_error)
         self._workers.append(worker)
         worker.start()
+
+    def _on_startup_update(self, status):
+        if status.startswith("failed:"):
+            self._on_startup_update_error(status.removeprefix("failed:").strip())
+            return
+        self._on_update(status)
+
+    def _on_startup_update_error(self, details):
+        self.statusBar().showMessage(
+            f"Automatic update check failed; retry in Settings: {details}",
+            15000,
+        )
 
     def _on_update(self, status):
         if status == "updated":

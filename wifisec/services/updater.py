@@ -1,7 +1,6 @@
 """Update Git checkouts or safely stage a verified Windows release update."""
 import hashlib
 import io
-import json
 import os
 import re
 import shutil
@@ -17,11 +16,16 @@ from pathlib import PurePosixPath
 from wifisec.core.config import BASE_DIR, TOOL_VERSION
 
 REPOSITORY = "Trixiemisheen/wifi-security"
-LATEST_RELEASE_API = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPOSITORY}/releases/latest"
+LATEST_RELEASE_CHECKSUMS = (
+    f"https://github.com/{REPOSITORY}/releases/latest/download/SHA256SUMS.txt"
+)
 MAX_RELEASE_BYTES = 512 * 1024 * 1024
 MAX_RELEASE_CONTENT_BYTES = 1024 * 1024 * 1024
 _RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+_WINDOWS_ARCHIVE_NAME = re.compile(
+    r"^WiFiSecuritySuite-(v\d+\.\d+\.\d+)-windows-x64\.zip$"
+)
 _CHECKSUM_LINE = re.compile(r"^([0-9a-fA-F]{64})\s+\*?(.+)$")
 
 
@@ -67,9 +71,45 @@ def _read_url(url, limit):
 
 def _release_metadata():
     try:
-        return json.loads(_read_url(LATEST_RELEASE_API, 1024 * 1024).decode("utf-8"))
-    except (UnicodeError, json.JSONDecodeError) as error:
-        raise ValueError("GitHub returned invalid release metadata.") from error
+        checksum_text = _read_url(
+            LATEST_RELEASE_CHECKSUMS, 1024 * 1024
+        ).decode("utf-8")
+    except UnicodeError as error:
+        raise ValueError("GitHub returned an invalid release checksum file.") from error
+
+    packages = []
+    for line in checksum_text.splitlines():
+        checksum = _CHECKSUM_LINE.fullmatch(line.strip())
+        if not checksum:
+            continue
+        archive_name = checksum.group(2).lstrip("*")
+        archive_match = _WINDOWS_ARCHIVE_NAME.fullmatch(archive_name)
+        if archive_match and _RELEASE_TAG.fullmatch(archive_match.group(1)):
+            packages.append((archive_match.group(1), archive_name))
+
+    if len(packages) != 1:
+        raise ValueError(
+            "The latest release checksum file must list exactly one supported "
+            "Windows package."
+        )
+
+    tag, archive_name = packages[0]
+    release_url = (
+        f"https://github.com/{REPOSITORY}/releases/download/{tag}"
+    )
+    return {
+        "tag_name": tag,
+        "assets": [
+            {
+                "name": archive_name,
+                "browser_download_url": f"{release_url}/{archive_name}",
+            },
+            {
+                "name": "SHA256SUMS.txt",
+                "browser_download_url": f"{release_url}/SHA256SUMS.txt",
+            },
+        ],
+    }
 
 
 def _release_assets(release):

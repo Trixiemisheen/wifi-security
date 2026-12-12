@@ -74,6 +74,46 @@ def test_main_window_smoke_mode_skips_startup_network_work(monkeypatch):
     del app
 
 
+def test_startup_update_failure_is_non_modal(monkeypatch):
+    from wifisec.core import scanner
+    from wifisec.services import settings
+    from wifisec.ui import main_window
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(scanner, "get_wifi_interfaces", lambda: [])
+    monkeypatch.setattr(
+        settings,
+        "load_settings",
+        lambda: {**settings.DEFAULTS, "default_interface": ""},
+    )
+    monkeypatch.setattr(main_window.MainWindow, "_start_update_check", lambda _self: None)
+    monkeypatch.setattr(main_window.QTimer, "singleShot", lambda *_args: None)
+
+    window = main_window.MainWindow()
+    messages = []
+
+    class StatusBar:
+        def showMessage(self, message, timeout):
+            messages.append((message, timeout))
+
+    status_bar = StatusBar()
+    monkeypatch.setattr(main_window.MainWindow, "statusBar", lambda _self: status_bar)
+
+    def unexpected_warning(*_args):
+        raise AssertionError("Startup update failures must not open a modal dialog")
+
+    monkeypatch.setattr(main_window.QMessageBox, "warning", unexpected_warning)
+    window._on_startup_update("failed: GitHub API rate limit exceeded")
+
+    assert messages == [(
+        "Automatic update check failed; retry in Settings: GitHub API rate limit exceeded",
+        15000,
+    )]
+
+    window.close()
+    del app
+
+
 def test_four_network_tools_have_separate_pages_and_controls(monkeypatch):
     from wifisec.core import scanner
     from wifisec.services import settings

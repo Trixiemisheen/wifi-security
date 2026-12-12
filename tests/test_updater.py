@@ -94,6 +94,32 @@ def _release(tag="v4.1.7"):
     }
 
 
+def test_release_metadata_reads_latest_windows_package_from_checksum_manifest(
+    monkeypatch,
+):
+    manifest = "\n".join((
+        "1" * 64 + "  WiFiSecuritySuite-v4.1.6-portable.exe",
+        "2" * 64 + "  WiFiSecuritySuite-v4.1.6-Setup.exe",
+        "3" * 64 + "  WiFiSecuritySuite-v4.1.6-windows-x64.zip",
+    ))
+    requests = []
+
+    def read_url(url, limit):
+        requests.append((url, limit))
+        return manifest.encode("utf-8")
+
+    monkeypatch.setattr(updater, "_read_url", read_url)
+
+    release = updater._release_metadata()
+    tag, version, archive, checksums = updater._release_assets(release)
+
+    assert requests == [(updater.LATEST_RELEASE_CHECKSUMS, 1024 * 1024)]
+    assert tag == "v4.1.6"
+    assert version == (4, 1, 6)
+    assert archive["name"] == "WiFiSecuritySuite-v4.1.6-windows-x64.zip"
+    assert checksums["name"] == "SHA256SUMS.txt"
+
+
 def test_frozen_windows_install_reports_release_update_available(monkeypatch):
     monkeypatch.delenv("WIFI_SUITE_SKIP_UPDATE_CHECK", raising=False)
     monkeypatch.setattr(updater, "_is_frozen_windows", lambda: True)
