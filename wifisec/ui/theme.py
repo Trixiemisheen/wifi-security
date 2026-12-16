@@ -118,6 +118,10 @@ def build_qss(theme_name="dev_cyan", density="comfortable"):
     QStackedWidget#page_stack {{
         background: {t['bg']};
     }}
+    QScrollArea#dashboard_scroll, QWidget#dashboard_content {{
+        background: {t['bg']};
+        border: none;
+    }}
     QPushButton {{
         background: {t['panel_alt']};
         border: 1px solid {t['border']};
@@ -255,6 +259,37 @@ def build_qss(theme_name="dev_cyan", density="comfortable"):
         color: {t['text']};
     }}
     QLabel#hero_copy {{ color: {t['muted']}; }}
+    QFrame#health_card {{
+        background: {t['panel']};
+        border: 1px solid {t['border']};
+        border-radius: 12px;
+    }}
+    QLabel#health_title {{
+        font-size: 16px;
+        font-weight: 750;
+        color: {t['text']};
+    }}
+    QLabel#health_status {{
+        color: {t['accent']};
+        font-size: 11px;
+        font-weight: 700;
+    }}
+    QFrame#health_metric {{
+        background: {t['panel_alt']};
+        border: 1px solid {t['border']};
+        border-radius: 8px;
+    }}
+    QLabel#health_metric_value {{
+        color: {t['text']};
+        font-size: 15px;
+        font-weight: 700;
+    }}
+    QLabel#health_advice {{
+        color: {t['muted']};
+        background: {t['panel_alt']};
+        border-radius: 7px;
+        padding: 8px;
+    }}
     QStatusBar {{
         background: {t['panel']};
         color: {t['muted']};

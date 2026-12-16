@@ -44,6 +44,8 @@ def test_main_window_navigation_includes_adapter_capabilities(monkeypatch):
     window.sidebar.setCurrentRow(11)
     assert window.stack.currentWidget() is window.scanner_page
     assert window.current_page_label.text() == "Scanner"
+    window.dashboard_page.navigation_requested.emit("Channel Congestion")
+    assert window.stack.currentWidget() is window.channel_analysis_page
 
     window.close()
     del app
@@ -76,6 +78,78 @@ def test_main_window_smoke_mode_skips_startup_network_work(monkeypatch):
 
     assert window.stack.count() == len(window.pages)
     window.close()
+    del app
+
+
+def test_dashboard_health_check_uses_preferred_interface_and_renders_snapshot(
+    monkeypatch,
+):
+    from wifisec.services import settings
+    from wifisec.ui.pages import dashboard
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(
+        dashboard, "get_wifi_interfaces", lambda: ["wlan0", "wlan1"]
+    )
+    monkeypatch.setattr(
+        settings,
+        "load_settings",
+        lambda: {**settings.DEFAULTS, "default_interface": "wlan1"},
+    )
+    monkeypatch.setattr(dashboard, "tool_report", lambda _tools: {})
+    monkeypatch.setattr(dashboard, "privilege_warning", lambda: "")
+    monkeypatch.setattr(dashboard, "is_admin", lambda: False)
+    monkeypatch.setattr(dashboard, "elevation_supported", lambda: False)
+
+    snapshot = {
+        "connection": "Connected",
+        "link_details": "-51 dBm / 5 GHz / channel 36",
+        "nearby_count": 4,
+        "open_count": 1,
+        "legacy_count": 0,
+        "gateway": "Reachable",
+        "dns": "example.com resolved",
+        "channel_advice": "Review observed channel counts.",
+        "recommendations": ["Only review networks you administer."],
+    }
+
+    class FakeSignal:
+        def connect(self, callback):
+            self.callback = callback
+
+        def emit(self, *args):
+            self.callback(*args)
+
+    class FakeWorker:
+        interface = None
+
+        def __init__(self, interface):
+            self.interface = interface
+            self.finished_ok = FakeSignal()
+            self.failed = FakeSignal()
+            self.finished = FakeSignal()
+            FakeWorker.interface = interface
+
+        def start(self):
+            self.finished_ok.emit(snapshot)
+            self.finished.emit()
+
+        def isRunning(self):
+            return False
+
+    monkeypatch.setattr(dashboard, "HealthCheckWorker", FakeWorker)
+    page = dashboard.DashboardPage()
+
+    page.health_check_button.click()
+
+    assert FakeWorker.interface == "wlan1"
+    assert page.health_check_status.text() == "Snapshot complete"
+    assert page.health_metrics["connection"][0].text() == "Connected"
+    assert page.health_metrics["nearby"][0].text() == "4"
+    assert page.health_metrics["security"][0].text() == "1 open / 0 legacy"
+    assert "only review networks you administer" in page.health_advice.text().lower()
+
+    page.close()
     del app
 
 

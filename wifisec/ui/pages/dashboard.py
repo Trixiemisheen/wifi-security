@@ -4,7 +4,7 @@ import subprocess
 import sys
 from datetime import datetime
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -34,21 +35,34 @@ from wifisec.services.elevation import (
     elevation_supported,
     launch_elevated,
 )
-from wifisec.ui.workers import HealthReportWorker
+from wifisec.ui.workers import HealthCheckWorker, HealthReportWorker
 
 
 class DashboardPage(QWidget):
+    navigation_requested = Signal(str)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.worker = None
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(26, 22, 26, 22)
-        layout.setSpacing(14)
+        layout.setContentsMargins(0, 0, 0, 0)
+
+        scroll = QScrollArea()
+        scroll.setObjectName("dashboard_scroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        content = QWidget()
+        content.setObjectName("dashboard_content")
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(26, 22, 26, 22)
+        content_layout.setSpacing(14)
+        scroll.setWidget(content)
+        layout.addWidget(scroll)
 
         self.warning = QLabel(privilege_warning())
         self.warning.setObjectName("banner")
         self.warning.setVisible(bool(privilege_warning()))
-        layout.addWidget(self.warning)
+        content_layout.addWidget(self.warning)
 
         hero = QFrame()
         hero.setObjectName("dashboard_hero")
@@ -71,7 +85,88 @@ class DashboardPage(QWidget):
         version.setObjectName("eyebrow")
         version.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         hero_layout.addWidget(version)
-        layout.addWidget(hero)
+        content_layout.addWidget(hero)
+
+        health_card = QFrame()
+        health_card.setObjectName("health_card")
+        health_layout = QVBoxLayout(health_card)
+        health_layout.setContentsMargins(16, 14, 16, 14)
+        health_layout.setSpacing(10)
+
+        health_header = QHBoxLayout()
+        health_heading = QVBoxLayout()
+        health_heading.setSpacing(3)
+        health_title = QLabel("Wi-Fi health check")
+        health_title.setObjectName("health_title")
+        health_intro = QLabel(
+            "A fresh passive scan and read-only connection checks. "
+            "Network names and addresses are not shown."
+        )
+        health_intro.setObjectName("muted_text")
+        health_intro.setWordWrap(True)
+        health_heading.addWidget(health_title)
+        health_heading.addWidget(health_intro)
+        health_header.addLayout(health_heading, 1)
+        self.health_check_status = QLabel("Not checked")
+        self.health_check_status.setObjectName("health_status")
+        health_header.addWidget(self.health_check_status)
+        self.health_check_button = QPushButton("Check this Wi-Fi")
+        self.health_check_button.setProperty("variant", "primary")
+        self.health_check_button.clicked.connect(self.run_health_check)
+        health_header.addWidget(self.health_check_button)
+        health_layout.addLayout(health_header)
+
+        metrics = QHBoxLayout()
+        metrics.setSpacing(8)
+        self.health_metrics = {}
+        for key, title in (
+            ("connection", "CURRENT LINK"),
+            ("nearby", "NEARBY ACCESS POINTS"),
+            ("security", "NEARBY SECURITY FLAGS"),
+            ("gateway", "GATEWAY"),
+        ):
+            metric = QFrame()
+            metric.setObjectName("health_metric")
+            metric_layout = QVBoxLayout(metric)
+            metric_layout.setContentsMargins(10, 8, 10, 8)
+            metric_layout.setSpacing(3)
+            metric_title = QLabel(title)
+            metric_title.setObjectName("eyebrow")
+            value = QLabel("—")
+            value.setObjectName("health_metric_value")
+            value.setWordWrap(True)
+            detail = QLabel("")
+            detail.setObjectName("muted_text")
+            detail.setWordWrap(True)
+            metric_layout.addWidget(metric_title)
+            metric_layout.addWidget(value)
+            metric_layout.addWidget(detail)
+            metrics.addWidget(metric, 1)
+            self.health_metrics[key] = (value, detail)
+        health_layout.addLayout(metrics)
+
+        self.health_advice = QLabel(
+            "Nearby security flags refer to networks in scan range, not necessarily "
+            "your network. Only make changes to networks you administer."
+        )
+        self.health_advice.setObjectName("health_advice")
+        self.health_advice.setWordWrap(True)
+        health_layout.addWidget(self.health_advice)
+
+        health_links = QHBoxLayout()
+        self.channel_details_button = QPushButton("Open channel analysis")
+        self.channel_details_button.clicked.connect(
+            lambda: self.navigation_requested.emit("Channel Congestion")
+        )
+        self.connection_details_button = QPushButton("Open connection diagnostics")
+        self.connection_details_button.clicked.connect(
+            lambda: self.navigation_requested.emit("Connection Diagnostics")
+        )
+        health_links.addWidget(self.channel_details_button)
+        health_links.addWidget(self.connection_details_button)
+        health_links.addStretch()
+        health_layout.addLayout(health_links)
+        content_layout.addWidget(health_card)
 
         overview = QHBoxLayout()
         overview.setSpacing(14)
@@ -89,7 +184,7 @@ class DashboardPage(QWidget):
         self.tools_box = QGroupBox("Capabilities")
         self.tools_layout = QFormLayout(self.tools_box)
         overview.addWidget(self.tools_box, 1)
-        layout.addLayout(overview)
+        content_layout.addLayout(overview)
 
         buttons = QHBoxLayout()
         refresh = QPushButton("Refresh")
@@ -106,13 +201,13 @@ class DashboardPage(QWidget):
         buttons.addWidget(self.health_report_button)
         buttons.addWidget(self.elevate_button)
         buttons.addStretch()
-        layout.addLayout(buttons)
+        content_layout.addLayout(buttons)
 
         self.health_report_status = QLabel(
             "The health report uses a fresh local scan and omits network identifiers."
         )
         self.health_report_status.setWordWrap(True)
-        layout.addWidget(self.health_report_status)
+        content_layout.addWidget(self.health_report_status)
 
         hint = QLabel(
             "Windows design: capture on Windows (netsh trace, experimental) or import "
@@ -120,10 +215,84 @@ class DashboardPage(QWidget):
             "auto-install the WLAN profile. Drop .exe builds into tools/ and they are "
             "detected automatically.")
         hint.setWordWrap(True)
-        layout.addWidget(hint)
-        layout.addStretch()
+        content_layout.addWidget(hint)
+        content_layout.addStretch()
 
         self.refresh()
+
+    def run_health_check(self):
+        if self.worker and self.worker.isRunning():
+            return
+        interfaces = get_wifi_interfaces()
+        preferred = settings_service.load_settings()["default_interface"]
+        interface = preferred if preferred in interfaces else (
+            interfaces[0] if interfaces else None
+        )
+        if not interface:
+            self.health_check_status.setText("No Wi-Fi adapter")
+            self.health_advice.setText(
+                "Enable or connect a Wi-Fi adapter, then try the health check again."
+            )
+            return
+
+        self.health_check_button.setEnabled(False)
+        self.health_report_button.setEnabled(False)
+        self.health_check_button.setText("Checking...")
+        self.health_check_status.setText(f"Checking {interface}")
+        self.health_advice.setText(
+            "Collecting a fresh passive scan and read-only connection details..."
+        )
+        self.worker = HealthCheckWorker(interface)
+        self.worker.finished_ok.connect(self.show_health_snapshot)
+        self.worker.failed.connect(self.on_health_check_error)
+        self.worker.finished.connect(self.on_health_check_done)
+        self.worker.start()
+
+    def show_health_snapshot(self, snapshot):
+        connection_value, connection_detail = self.health_metrics["connection"]
+        connection_value.setText(snapshot["connection"])
+        connection_detail.setText(snapshot["link_details"])
+
+        nearby_value, nearby_detail = self.health_metrics["nearby"]
+        nearby_value.setText(str(snapshot["nearby_count"]))
+        nearby_detail.setText("Access points observed in a passive scan")
+
+        security_value, security_detail = self.health_metrics["security"]
+        security_value.setText(
+            f"{snapshot['open_count']} open / {snapshot['legacy_count']} legacy"
+        )
+        security_detail.setText("Nearby observations; not attributed to your network")
+
+        gateway_value, gateway_detail = self.health_metrics["gateway"]
+        gateway_value.setText(snapshot["gateway"])
+        gateway_detail.setText(f"DNS: {snapshot['dns']}")
+
+        recommendations = "\n".join(
+            f"- {item}" for item in snapshot["recommendations"]
+        )
+        self.health_advice.setText(
+            f"Channel observation: {snapshot['channel_advice']}\n{recommendations}"
+        )
+        self.health_check_status.setText("Snapshot complete")
+
+    def on_health_check_error(self, _details):
+        self.health_check_status.setText("Check failed")
+        self.health_advice.setText(
+            "The Wi-Fi health check could not complete. Check the adapter and try "
+            "again, or open Connection Diagnostics for more detail."
+        )
+        QMessageBox.warning(
+            self,
+            "Wi-Fi health check failed",
+            "The scan or a required local check could not complete. Try again or "
+            "open Connection Diagnostics for more detail.",
+        )
+
+    def on_health_check_done(self):
+        self.health_check_button.setEnabled(True)
+        self.health_report_button.setEnabled(True)
+        self.health_check_button.setText("Check this Wi-Fi")
+        self.worker = None
 
     def create_health_report(self):
         if self.worker and self.worker.isRunning():
@@ -144,6 +313,7 @@ class DashboardPage(QWidget):
             return
 
         self.health_report_button.setEnabled(False)
+        self.health_check_button.setEnabled(False)
         self.health_report_status.setText("Collecting local Wi-Fi health details...")
         self.worker = HealthReportWorker(interface)
         self.worker.finished_ok.connect(
@@ -179,7 +349,9 @@ class DashboardPage(QWidget):
 
     def on_health_report_done(self):
         self.health_report_button.setEnabled(True)
+        self.health_check_button.setEnabled(True)
         self.health_report_button.setText("Create Wi-Fi health report")
+        self.worker = None
 
     def refresh(self):
         ifaces = get_wifi_interfaces()

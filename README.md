@@ -62,6 +62,9 @@ The desktop interface includes:
 - One-click Wi-Fi health report combining a fresh passive scan, connection checks,
   adapter capabilities, and channel observations; network identifiers and local
   gateway/DNS addresses are omitted
+- On-screen Wi-Fi health snapshot with current link details, nearby access-point
+  and security observations, gateway status, channel guidance, and follow-up
+  links; nearby security findings are not attributed to the connected network
 - Wi-Fi network scanning
 - Local connection diagnostics for Wi-Fi link, gateway reachability, and DNS lookup
 - Read-only adapter capability inspection for driver-reported Wi-Fi standards,

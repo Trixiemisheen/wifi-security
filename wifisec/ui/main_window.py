@@ -110,6 +110,7 @@ class MainWindow(QMainWindow):
         ]
         for page in self.pages:
             self.stack.addWidget(page)
+        self.dashboard_page.navigation_requested.connect(self._select_page_named)
         self.scanner_page.journal_updated.connect(self.journal_page.refresh)
         self.scanner_page.journal_updated.connect(self.fix_it_page.refresh)
         self.journal_page.history_cleared.connect(self.fix_it_page.refresh)
@@ -144,6 +145,12 @@ class MainWindow(QMainWindow):
         item = self.sidebar.item(index)
         if item:
             self.current_page_label.setText(item.text())
+
+    def _select_page_named(self, page_name):
+        for index in range(self.sidebar.count()):
+            if self.sidebar.item(index).text() == page_name:
+                self.sidebar.setCurrentRow(index)
+                return
 
     def apply_theme(self):
         s = settings_service.load_settings()

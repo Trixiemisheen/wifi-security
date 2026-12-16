@@ -1,4 +1,5 @@
 """Build a privacy-conscious overview from a local Wi-Fi health check."""
+import re
 from datetime import datetime
 
 from wifisec.core import adapter_capabilities, channel_analysis, diagnostics, scanner
@@ -61,6 +62,106 @@ def _safe_dns_check(value):
     if "failed" in value or "no addresses" in value:
         return "Lookup failed or unavailable"
     return "Not tested"
+
+
+def _safe_link_state(value):
+    value = str(value or "").strip().casefold()
+    if value == "connected":
+        return "Connected"
+    if value in {"not connected", "disconnected", "down"}:
+        return "Not connected"
+    return "Unavailable"
+
+
+def _safe_signal_display(value):
+    match = re.fullmatch(
+        r"\s*(-?\d+(?:\.\d+)?)\s*(dBm|%)\s*",
+        str(value or ""),
+        re.I,
+    )
+    if not match:
+        return "Not reported"
+    if match.group(2).casefold() == "dbm":
+        return f"{match.group(1)} dBm"
+    return f"{match.group(1)}%"
+
+
+def build_wifi_health_snapshot(
+    networks,
+    diagnostics_result=None,
+    channel_result=None,
+):
+    """Return a short health summary without network or address identifiers."""
+    diagnostics_result = diagnostics_result or {}
+    wireless = diagnostics_result.get("wireless", {})
+    channel_result = channel_result or channel_analysis.analyze_channel_congestion(
+        networks
+    )
+    counts = _security_counts(networks)
+    connection = _safe_link_state(wireless.get("connection"))
+    signal = _safe_signal_display(wireless.get("signal"))
+    band = str(wireless.get("band") or "")
+    if band not in {"2.4 GHz", "5 GHz", "6 GHz"}:
+        band = ""
+    channel = str(wireless.get("channel") or "")
+    if not re.fullmatch(r"\d{1,3}", channel):
+        channel = ""
+
+    channel_advice = (
+        channel_result["bands"][0]["recommendation"]
+        if channel_result.get("bands")
+        else "No usable channel data was reported."
+    )
+    recommendations = []
+    if connection == "Not connected":
+        recommendations.append(
+            "Connect to the Wi-Fi network you want to check, then run this again."
+        )
+    elif connection == "Unavailable":
+        recommendations.append(
+            "Current link details were unavailable; open Connection Diagnostics "
+            "for a focused check."
+        )
+    if counts["Open"] or counts["Legacy WPA/WEP"]:
+        recommendations.append(
+            f"The nearby scan observed {counts['Open']} open and "
+            f"{counts['Legacy WPA/WEP']} legacy-security network(s). Only review "
+            "networks you administer."
+        )
+    gateway = _safe_gateway_check(diagnostics_result.get("gateway_check"))
+    if gateway == "Unreachable or unavailable":
+        recommendations.append(
+            "The gateway did not respond. Some routers block ping, so confirm the "
+            "connection in Connection Diagnostics before changing settings."
+        )
+    dns = _safe_dns_check(diagnostics_result.get("dns_check"))
+    if dns == "Lookup failed or unavailable":
+        recommendations.append(
+            "The DNS check did not resolve its test name; local policy or a "
+            "temporary network issue may affect this result."
+        )
+    if not recommendations:
+        recommendations.append(
+            "No additional action was suggested by this snapshot; it is not a full "
+            "router configuration audit."
+        )
+
+    link_details = [signal]
+    if band:
+        link_details.append(band)
+    if channel:
+        link_details.append(f"channel {channel}")
+    return {
+        "connection": connection,
+        "link_details": " / ".join(link_details),
+        "nearby_count": len(networks),
+        "open_count": counts["Open"],
+        "legacy_count": counts["Legacy WPA/WEP"],
+        "gateway": gateway,
+        "dns": dns,
+        "channel_advice": channel_advice,
+        "recommendations": recommendations,
+    }
 
 
 def build_wifi_health_report(
@@ -211,8 +312,7 @@ def build_wifi_health_report(
     return "\n".join(lines)
 
 
-def collect_wifi_health_report(interface=None):
-    """Collect a fresh scan and available read-only adapter/connection details."""
+def _collect_wifi_health_data(interface, include_capabilities):
     networks = scanner.security_assessment(scanner.scan_wifi(interface))
     channel_result = channel_analysis.analyze_channel_congestion(networks)
     diagnostics_result = None
@@ -224,15 +324,32 @@ def collect_wifi_health_report(interface=None):
             diagnostics_result = diagnostics.run_connection_diagnostics(interface)
         except diagnostics.DiagnosticsError as error:
             diagnostics_error = type(error).__name__
-        try:
-            capabilities = adapter_capabilities.get_adapter_capabilities(interface)
-        except adapter_capabilities.AdapterCapabilitiesError as error:
-            capabilities_error = type(error).__name__
-    return build_wifi_health_report(
-        networks,
-        diagnostics_result=diagnostics_result,
-        diagnostics_error=diagnostics_error,
-        capabilities=capabilities,
-        capabilities_error=capabilities_error,
-        channel_result=channel_result,
+        if include_capabilities:
+            try:
+                capabilities = adapter_capabilities.get_adapter_capabilities(interface)
+            except adapter_capabilities.AdapterCapabilitiesError as error:
+                capabilities_error = type(error).__name__
+    return {
+        "networks": networks,
+        "diagnostics_result": diagnostics_result,
+        "diagnostics_error": diagnostics_error,
+        "capabilities": capabilities,
+        "capabilities_error": capabilities_error,
+        "channel_result": channel_result,
+    }
+
+
+def collect_wifi_health_report(interface=None):
+    """Collect a fresh scan and available read-only adapter/connection details."""
+    data = _collect_wifi_health_data(interface, include_capabilities=True)
+    return build_wifi_health_report(**data)
+
+
+def collect_wifi_health_snapshot(interface=None):
+    """Collect a concise, identifier-free Wi-Fi health snapshot."""
+    data = _collect_wifi_health_data(interface, include_capabilities=False)
+    return build_wifi_health_snapshot(
+        data["networks"],
+        diagnostics_result=data["diagnostics_result"],
+        channel_result=data["channel_result"],
     )
