@@ -4,9 +4,11 @@ import subprocess
 import sys
 from datetime import datetime
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -16,7 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wifisec.core.config import REPORTS_DIR, TOOL_NAME, TOOL_VERSION
+from wifisec.core.config import REPORTS_DIR, TOOL_VERSION
 from wifisec.core.scanner import IS_WINDOWS, get_wifi_interfaces
 from wifisec.core.toolchain import (
     INSTALL_HINTS,
@@ -40,16 +42,39 @@ class DashboardPage(QWidget):
         super().__init__(parent)
         self.worker = None
         layout = QVBoxLayout(self)
-
-        title = QLabel(f"{TOOL_NAME} v{TOOL_VERSION}")
-        title.setObjectName("page_title")
-        layout.addWidget(title)
+        layout.setContentsMargins(26, 22, 26, 22)
+        layout.setSpacing(14)
 
         self.warning = QLabel(privilege_warning())
         self.warning.setObjectName("banner")
         self.warning.setVisible(bool(privilege_warning()))
         layout.addWidget(self.warning)
 
+        hero = QFrame()
+        hero.setObjectName("dashboard_hero")
+        hero_layout = QHBoxLayout(hero)
+        hero_layout.setContentsMargins(20, 17, 20, 17)
+        hero_text = QVBoxLayout()
+        hero_text.setSpacing(5)
+        welcome = QLabel("Your Wi-Fi, made visible.")
+        welcome.setObjectName("hero_title")
+        welcome_copy = QLabel(
+            "A local-first workspace to understand and improve the security "
+            "of the networks around you."
+        )
+        welcome_copy.setObjectName("hero_copy")
+        welcome_copy.setWordWrap(True)
+        hero_text.addWidget(welcome)
+        hero_text.addWidget(welcome_copy)
+        hero_layout.addLayout(hero_text, 1)
+        version = QLabel(f"VERSION  {TOOL_VERSION}")
+        version.setObjectName("eyebrow")
+        version.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        hero_layout.addWidget(version)
+        layout.addWidget(hero)
+
+        overview = QHBoxLayout()
+        overview.setSpacing(14)
         box = QGroupBox("System")
         self.form = QFormLayout(box)
         self.host_label = QLabel()
@@ -59,11 +84,12 @@ class DashboardPage(QWidget):
         self.form.addRow("Interfaces:", self.host_label)
         self.form.addRow("Admin/root:", self.admin_label)
         self.form.addRow("Mode:", self.mode_label)
-        layout.addWidget(box)
+        overview.addWidget(box, 1)
 
         self.tools_box = QGroupBox("Capabilities")
         self.tools_layout = QFormLayout(self.tools_box)
-        layout.addWidget(self.tools_box)
+        overview.addWidget(self.tools_box, 1)
+        layout.addLayout(overview)
 
         buttons = QHBoxLayout()
         refresh = QPushButton("Refresh")
@@ -71,6 +97,7 @@ class DashboardPage(QWidget):
         open_tools = QPushButton("Open tools folder")
         open_tools.clicked.connect(self.open_tools_folder)
         self.health_report_button = QPushButton("Create Wi-Fi health report")
+        self.health_report_button.setProperty("variant", "primary")
         self.health_report_button.clicked.connect(self.create_health_report)
         self.elevate_button = QPushButton()
         self.elevate_button.clicked.connect(self.run_elevated)
@@ -180,11 +207,11 @@ class DashboardPage(QWidget):
         for name, path in report.items():
             if path:
                 lbl = QLabel(f"✔ {os.path.basename(path)}")
-                lbl.setStyleSheet("color: #7de87d;")
+                lbl.setObjectName("tool_available")
                 lbl.setToolTip(path)
             else:
                 lbl = QLabel(f"✘ {name} — {INSTALL_HINTS.get(name, 'install it')}")
-                lbl.setStyleSheet("color: #ff6b6b;")
+                lbl.setObjectName("tool_missing")
             self.tools_layout.addRow(name, lbl)
 
     def open_tools_folder(self):

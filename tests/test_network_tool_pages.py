@@ -39,6 +39,11 @@ def test_main_window_navigation_includes_adapter_capabilities(monkeypatch):
     )
     assert window.pages[0] is window.adapter_capabilities_page
     assert window.pages[-1] is window.throughput_page
+    assert not window.sidebar.item(0).icon().isNull()
+    assert window.current_page_label.text() == PAGES[0][0]
+    window.sidebar.setCurrentRow(11)
+    assert window.stack.currentWidget() is window.scanner_page
+    assert window.current_page_label.text() == "Scanner"
 
     window.close()
     del app

@@ -4,9 +4,11 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QHBoxLayout,
+    QLabel,
     QMainWindow,
     QMessageBox,
     QStackedWidget,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -53,7 +55,32 @@ class MainWindow(QMainWindow):
         self.sidebar = Sidebar()
         layout.addWidget(self.sidebar)
 
+        workspace = QWidget()
+        workspace_layout = QVBoxLayout(workspace)
+        workspace_layout.setContentsMargins(0, 0, 0, 0)
+        workspace_layout.setSpacing(0)
+
+        header = QWidget()
+        header.setObjectName("workspace_header")
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(24, 12, 24, 12)
+        header_context = QVBoxLayout()
+        header_context.setSpacing(2)
+        eyebrow = QLabel("WIFI SECURITY WORKSPACE")
+        eyebrow.setObjectName("eyebrow")
+        self.current_page_label = QLabel()
+        self.current_page_label.setObjectName("page_context")
+        header_context.addWidget(eyebrow)
+        header_context.addWidget(self.current_page_label)
+        header_layout.addLayout(header_context)
+        header_layout.addStretch()
+        privacy_badge = QLabel("●  LOCAL-FIRST")
+        privacy_badge.setObjectName("privacy_badge")
+        header_layout.addWidget(privacy_badge)
+        workspace_layout.addWidget(header)
+
         self.stack = QStackedWidget()
+        self.stack.setObjectName("page_stack")
         self.scanner_page = ScannerPage()
         self.diagnostics_page = ConnectionDiagnosticsPage()
         self.adapter_capabilities_page = AdapterCapabilitiesPage()
@@ -100,16 +127,23 @@ class MainWindow(QMainWindow):
         self.settings_page.history_cleared.connect(self.fix_it_page.refresh)
         self.settings_page.history_restored.connect(self.journal_page.refresh)
         self.settings_page.history_restored.connect(self.fix_it_page.refresh)
-        layout.addWidget(self.stack, 1)
+        workspace_layout.addWidget(self.stack, 1)
+        layout.addWidget(workspace, 1)
         self.setCentralWidget(central)
 
-        self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.sidebar.currentRowChanged.connect(self._select_page)
         self.sidebar.setCurrentRow(0)
 
         self.apply_theme()
         if not smoke_test:
             self._start_update_check()
             QTimer.singleShot(0, self._show_startup_guides)
+
+    def _select_page(self, index):
+        self.stack.setCurrentIndex(index)
+        item = self.sidebar.item(index)
+        if item:
+            self.current_page_label.setText(item.text())
 
     def apply_theme(self):
         s = settings_service.load_settings()
