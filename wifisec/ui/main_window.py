@@ -1,5 +1,5 @@
 """Main window: sidebar + stacked pages, theme, startup update check."""
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -43,6 +43,8 @@ from wifisec.ui.workers import UpdateWorker
 
 
 class MainWindow(QMainWindow):
+    _alert_message = Signal(str)
+
     def __init__(self, smoke_test=False):
         super().__init__()
         self.setWindowTitle(f"{TOOL_NAME}")
@@ -151,6 +153,15 @@ class MainWindow(QMainWindow):
             and bool(self._settings.get("verbose_logging")))
 
         self.apply_theme()
+        self._alert_message.connect(self._show_alert)
+        from wifisec.services.alerts import DisconnectTracker
+
+        self._disconnect_tracker = DisconnectTracker()
+        self._alert_timer = QTimer(self)
+        self._alert_timer.setInterval(30_000)
+        self._alert_timer.timeout.connect(self._poll_connection)
+        if not smoke_test:
+            self._alert_timer.start()
         if not smoke_test:
             self._start_update_check()
             QTimer.singleShot(0, self._show_startup_guides)
@@ -186,6 +197,35 @@ class MainWindow(QMainWindow):
         super().resizeEvent(event)
         if hasattr(self, "sidebar"):
             self.sidebar.set_compact(event.size().width() < 1000)
+
+    def _poll_connection(self):
+        """Sample the link in a thread; alert on disconnect bursts."""
+        current = settings_service.load_settings()
+        if not current.get("disconnect_alerts", True):
+            return
+        import threading
+
+        def sample():
+            try:
+                from wifisec.core.diagnostics import read_wireless_link
+
+                interface = current.get("default_interface") or (
+                    get_wifi_interfaces() or [None])[0]
+                if not interface:
+                    return
+                link = read_wireless_link(interface)
+                connected = str(link.get("connection", "")).lower() == "connected"
+                alert = self._disconnect_tracker.observe(connected)
+                if alert:
+                    self._alert_message.emit(alert)
+            except Exception:  # link unreadable: stay quiet
+                return
+
+        threading.Thread(target=sample, daemon=True).start()
+
+    def _show_alert(self, message):
+        self.statusBar().showMessage(message, 30_000)
+        QMessageBox.warning(self, "Wi-Fi alert", message)
 
     def apply_theme(self):
         s = settings_service.load_settings()

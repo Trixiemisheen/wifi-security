@@ -10,6 +10,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from wifisec.services import alerts
+from wifisec.services import settings as settings_service
 from wifisec.ui.presentation import GOOD, NEUTRAL
 from wifisec.ui.workers import DeviceInventoryWorker
 
@@ -77,6 +79,20 @@ class DeviceInventoryPage(QWidget):
             f"Found {len(rows)} usable neighbor-cache entr"
             f"{'y' if len(rows) == 1 else 'ies'}."
         )
+        if settings_service.load_settings().get("new_device_alerts", True):
+            new_devices = alerts.check_new_devices(rows)
+            if new_devices:
+                names = ", ".join(
+                    f"{d.get('mac', '?')} ({d.get('vendor') or 'unknown vendor'})"
+                    for d in new_devices[:5])
+                QMessageBox.warning(
+                    self,
+                    "New device on this network",
+                    f"{len(new_devices)} device(s) not seen before: {names}. "
+                    "If you do not recognise them, check your router's "
+                    "connected-devices list and consider changing the "
+                    "Wi-Fi password.",
+                )
 
     def on_error(self, details):
         self.status_label.setText("Could not read local device cache.")

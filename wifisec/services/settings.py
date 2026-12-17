@@ -19,6 +19,8 @@ DEFAULTS = {
     "developer_mode": False,
     "verbose_logging": False,
     "demo_data": False,
+    "new_device_alerts": True,
+    "disconnect_alerts": True,
 }
 
 

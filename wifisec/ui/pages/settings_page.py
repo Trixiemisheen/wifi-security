@@ -102,6 +102,12 @@ class SettingsPage(QWidget):
         refresh_interfaces_btn.clicked.connect(self.refresh_interfaces)
         interface_row.addWidget(refresh_interfaces_btn)
         form.addRow("Default Wi-Fi interface:", interface_row)
+        self.new_device_alerts_cb = QCheckBox(
+            "Alert when a new device appears on this network")
+        form.addRow(self.new_device_alerts_cb)
+        self.disconnect_alerts_cb = QCheckBox(
+            "Alert on repeated disconnects (possible deauthentication)")
+        form.addRow(self.disconnect_alerts_cb)
         layout.addWidget(scanning)
 
         # Privacy & safety
@@ -306,6 +312,10 @@ class SettingsPage(QWidget):
         self.anonymize_cb.setChecked(bool(s.get("anonymize_exports_default", True)))
         self.confirm_reveal_cb.setChecked(
             bool(s.get("confirm_password_reveal", True)))
+        self.new_device_alerts_cb.setChecked(
+            bool(s.get("new_device_alerts", True)))
+        self.disconnect_alerts_cb.setChecked(
+            bool(s.get("disconnect_alerts", True)))
         self.updates_cb.setChecked(s["update_on_startup"])
         self.developer_cb.setChecked(bool(s.get("developer_mode", False)))
         self.verbose_cb.setChecked(bool(s.get("verbose_logging", False)))
@@ -325,6 +335,8 @@ class SettingsPage(QWidget):
             "developer_mode": self.developer_cb.isChecked(),
             "verbose_logging": self.verbose_cb.isChecked(),
             "demo_data": self.demo_cb.isChecked(),
+            "new_device_alerts": self.new_device_alerts_cb.isChecked(),
+            "disconnect_alerts": self.disconnect_alerts_cb.isChecked(),
             "update_on_startup": self.updates_cb.isChecked(),
             "default_interface": default_interface,
         })
