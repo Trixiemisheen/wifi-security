@@ -1,10 +1,12 @@
 """Scan page: interface picker, scan button, results table, exports."""
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QBrush, QColor, QFont
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFileDialog,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QMessageBox,
     QPushButton,
@@ -17,9 +19,10 @@ from PySide6.QtWidgets import (
 from wifisec.core import scanner
 from wifisec.services import scan_history
 from wifisec.services import settings as settings_service
+from wifisec.ui.presentation import security_colour, signal_bars
 from wifisec.ui.workers import ScanWorker
 
-COLUMNS = ["ESSID", "BSSID", "Ch", "Encryption", "Signal", "Q(%)", "Security"]
+COLUMNS = ["ESSID", "BSSID", "Ch", "Encryption", "Signal", "Quality", "Security"]
 
 
 class ScannerPage(QWidget):
@@ -34,6 +37,10 @@ class ScannerPage(QWidget):
         title = QLabel("Scanner")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("Nearby access points, their security, and signal strength.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
 
         top = QHBoxLayout()
         top.addWidget(QLabel("Interface:"))
@@ -57,7 +64,14 @@ class ScannerPage(QWidget):
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setAlternatingRowColors(True)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.Stretch)
+        header.setSectionResizeMode(6, QHeaderView.Stretch)
         layout.addWidget(self.table)
+        self.empty_label = QLabel(
+            "No scan yet. Choose an interface and press Scan to see nearby networks.")
+        self.empty_label.setObjectName("empty_state")
+        layout.addWidget(self.empty_label)
 
         bottom = QHBoxLayout()
         csv_btn = QPushButton("Export CSV")
@@ -119,6 +133,10 @@ class ScannerPage(QWidget):
 
     def on_results(self, networks):
         self.last_networks = networks
+        self.empty_label.setVisible(not networks)
+        if not networks:
+            self.empty_label.setText(
+                "No networks found. Check the interface and try scanning again.")
         self.table.setRowCount(0)
         for net in networks:
             row = self.table.rowCount()
@@ -126,9 +144,18 @@ class ScannerPage(QWidget):
             for col, key in enumerate(["ESSID", "BSSID", "Channel",
                                        "Encryption", "Signal", "Quality(%)",
                                        "Security Level"]):
-                item = QTableWidgetItem(str(net.get(key, "")))
-                if col in (5, 6):
+                value = str(net.get(key, ""))
+                if col == 5:
+                    value = f"{signal_bars(value)} {value}%".replace("%%", "%")
+                item = QTableWidgetItem(value)
+                if col in (2, 5, 6):
                     item.setTextAlignment(Qt.AlignCenter)
+                if col in (3, 6):
+                    item.setForeground(
+                        QBrush(QColor(security_colour(net.get(key, "")))))
+                    font = QFont(item.font())
+                    font.setBold(True)
+                    item.setFont(font)
                 self.table.setItem(row, col, item)
         self.table.resizeColumnsToContents()
         try:

@@ -27,6 +27,10 @@ class SignalMonitorPage(QWidget):
         title = QLabel("Live Signal Monitor")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("Watch signal strength change over time.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
         note = QLabel(
             "Samples signal strength for the current connection on one Wi-Fi "
             "interface. This is read-only and does not scan nearby networks. "

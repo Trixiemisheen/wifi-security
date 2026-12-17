@@ -1,9 +1,11 @@
 """Local scan journal and comparison with the previous scan."""
 from PySide6.QtCore import Signal
+from PySide6.QtGui import QBrush, QColor, QFont
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
     QGridLayout,
+    QHeaderView,
     QInputDialog,
     QLabel,
     QMessageBox,
@@ -17,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from wifisec.services import scan_history, scan_reminder
 from wifisec.services.security_passport import build_security_passport
+from wifisec.ui.presentation import event_colour
 
 
 class ScanJournalPage(QWidget):
@@ -29,12 +32,19 @@ class ScanJournalPage(QWidget):
         title = QLabel("Scan Journal")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("How nearby networks change between scans, stored only on this device.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
 
         note = QLabel(
-            "Snapshots stay on this device and include network names and BSSIDs. "
-            "Matching uses BSSID; address randomization, signal range, and scan "
-            "conditions can make networks appear new or not seen. Changes are "
-            "clues to review, not proof of an attack.")
+            "Changes are clues to review, not proof of an attack. A new mesh "
+            "node can look like a possible rogue access point.")
+        note.setToolTip(
+            "Snapshots stay on this device and include network names and "
+            "BSSIDs. Matching uses BSSID; address randomisation, signal "
+            "range, and scan conditions can make networks appear new or "
+            "not seen.")
         note.setWordWrap(True)
         layout.addWidget(note)
 
@@ -79,6 +89,9 @@ class ScanJournalPage(QWidget):
         self.changes_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.changes_table.setSelectionBehavior(QTableWidget.SelectRows)
         self.changes_table.setAlternatingRowColors(True)
+        self.changes_table.setWordWrap(True)
+        self.changes_table.horizontalHeader().setSectionResizeMode(
+            3, QHeaderView.Stretch)
         layout.addWidget(self.changes_table, 2)
 
         self.history_tabs = QTabWidget()
@@ -201,8 +214,18 @@ class ScanJournalPage(QWidget):
                 event["details"],
             )
             for column, value in enumerate(values):
-                self.changes_table.setItem(row, column, QTableWidgetItem(value))
+                item = QTableWidgetItem(value)
+                if column == 0:
+                    item.setForeground(
+                        QBrush(QColor(event_colour(event["kind"]))))
+                    font = QFont(item.font())
+                    font.setBold(True)
+                    item.setFont(font)
+                self.changes_table.setItem(row, column, item)
         self.changes_table.resizeColumnsToContents()
+        self.changes_table.horizontalHeader().setSectionResizeMode(
+            3, QHeaderView.Stretch)
+        self.changes_table.resizeRowsToContents()
 
     def refresh_scan_reminder(self):
         try:

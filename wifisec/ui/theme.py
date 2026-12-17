@@ -25,6 +25,18 @@ THEMES = {
         "success": "#75d9a7",
         "danger": "#ff8994",
     },
+    "daylight": {
+        "accent": "#0b7a5c",
+        "accent_hover": "#0a6a50",
+        "bg": "#f2f6f8",
+        "panel": "#ffffff",
+        "panel_alt": "#e7eef2",
+        "border": "#c9d6de",
+        "text": "#16232b",
+        "muted": "#5a6d78",
+        "success": "#0b7a5c",
+        "danger": "#c23344",
+    },
     "neon_sunset": {
         "accent": "#d69aff",
         "accent_hover": "#e0b3ff",
@@ -40,6 +52,13 @@ THEMES = {
 }
 
 PADDING = {"comfortable": "10px", "compact": "6px"}
+
+THEME_LABELS = {
+    "dev_cyan": "Dev Cyan (dark)",
+    "daylight": "Daylight (light)",
+    "hacker_red": "Crimson (dark)",
+    "neon_sunset": "Neon Sunset (dark)",
+}
 
 
 def build_qss(theme_name="dev_cyan", density="comfortable"):
@@ -60,6 +79,16 @@ def build_qss(theme_name="dev_cyan", density="comfortable"):
         letter-spacing: 1px;
     }}
     QLabel#muted_text {{ color: {t['muted']}; }}
+    QLabel#page_subtitle {{
+        color: {t['muted']};
+        font-size: 12px;
+        margin-bottom: 4px;
+    }}
+    QLabel#empty_state {{
+        color: {t['muted']};
+        font-size: 12px;
+        padding: 6px 2px;
+    }}
     QLabel#tool_available {{ color: {t['success']}; }}
     QLabel#tool_missing {{ color: {t['danger']}; }}
     QWidget#navigation_panel {{

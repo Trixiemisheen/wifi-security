@@ -33,7 +33,7 @@ from wifisec.services.support_bundle import (
     SupportBundleError,
     save_support_bundle,
 )
-from wifisec.ui.theme import THEMES
+from wifisec.ui.theme import THEME_LABELS, THEMES
 from wifisec.ui.workers import UpdateWorker
 
 
@@ -51,6 +51,10 @@ class SettingsPage(QWidget):
         title = QLabel(f"Settings — v{TOOL_VERSION}")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("Theme, updates, privacy, and local data.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
 
         form = QFormLayout()
         self.default_interface_box = QComboBox()
@@ -61,7 +65,8 @@ class SettingsPage(QWidget):
         interface_row.addWidget(refresh_interfaces_btn)
         form.addRow("Default Wi-Fi interface:", interface_row)
         self.theme_box = QComboBox()
-        self.theme_box.addItems(THEMES.keys())
+        for key in THEMES:
+            self.theme_box.addItem(THEME_LABELS.get(key, key), key)
         form.addRow("Theme:", self.theme_box)
         self.density_box = QComboBox()
         self.density_box.addItems(["comfortable", "compact"])
@@ -147,7 +152,8 @@ class SettingsPage(QWidget):
         interface_index = self.default_interface_box.findData(
             s["default_interface"])
         self.default_interface_box.setCurrentIndex(max(interface_index, 0))
-        self.theme_box.setCurrentText(s["theme"])
+        self.theme_box.setCurrentIndex(
+            max(self.theme_box.findData(s["theme"]), 0))
         self.density_box.setCurrentText(s["density"])
         self.updates_cb.setChecked(s["update_on_startup"])
 
@@ -155,7 +161,7 @@ class SettingsPage(QWidget):
         previous_default = settings_service.load_settings()["default_interface"]
         default_interface = self.default_interface_box.currentData() or ""
         settings_service.save_settings({
-            "theme": self.theme_box.currentText(),
+            "theme": self.theme_box.currentData() or "dev_cyan",
             "density": self.density_box.currentText(),
             "update_on_startup": self.updates_cb.isChecked(),
             "default_interface": default_interface,

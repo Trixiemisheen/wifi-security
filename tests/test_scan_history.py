@@ -93,7 +93,7 @@ def test_compare_snapshots_tracks_same_ssid_access_points_by_bssid():
         (event["kind"], event["network"]["BSSID"])
         for event in result["events"]
     } == {
-        ("new", "00:11:22:33:44:77"),
+        ("possible_rogue_ap", "00:11:22:33:44:77"),
         ("not_seen", "00:11:22:33:44:66"),
     }
 

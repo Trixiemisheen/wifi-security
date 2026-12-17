@@ -22,6 +22,10 @@ class FixItPage(QWidget):
         title = QLabel("Fix-It Guide")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("Plain-language fixes for the problems the suite finds.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
 
         note = QLabel(
             "Guidance is based on nearby scan observations, which may be public or "

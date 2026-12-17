@@ -37,6 +37,10 @@ class ConnectionDiagnosticsPage(QWidget):
         title = QLabel("Connection Diagnostics")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("Check the health of your current connection.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
 
         note = QLabel(
             "Uses local OS tools. Running diagnostics pings the selected interface's "

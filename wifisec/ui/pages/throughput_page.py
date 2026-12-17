@@ -23,6 +23,10 @@ class ThroughputPage(QWidget):
         title = QLabel("Local Throughput Test")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("Measure local network speed between your devices.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
         note = QLabel(
             "Built-in test between two WiFi Security Suite devices on your local "
             "network; iperf3 is not required. Start the temporary server on one "

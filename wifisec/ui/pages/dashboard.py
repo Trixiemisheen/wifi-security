@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -50,6 +51,7 @@ class DashboardPage(QWidget):
         scroll = QScrollArea()
         scroll.setObjectName("dashboard_scroll")
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setFrameShape(QFrame.NoFrame)
         content = QWidget()
         content.setObjectName("dashboard_content")
@@ -183,7 +185,7 @@ class DashboardPage(QWidget):
 
         self.tools_box = QGroupBox("Capabilities")
         self.tools_layout = QFormLayout(self.tools_box)
-        overview.addWidget(self.tools_box, 1)
+        overview.addWidget(self.tools_box, 2)
         content_layout.addLayout(overview)
 
         buttons = QHBoxLayout()
@@ -384,6 +386,10 @@ class DashboardPage(QWidget):
             else:
                 lbl = QLabel(f"✘ {name} — {INSTALL_HINTS.get(name, 'install it')}")
                 lbl.setObjectName("tool_missing")
+            lbl.setWordWrap(True)
+            policy = lbl.sizePolicy()
+            policy.setHorizontalPolicy(QSizePolicy.Ignored)
+            lbl.setSizePolicy(policy)
             self.tools_layout.addRow(name, lbl)
 
     def open_tools_folder(self):

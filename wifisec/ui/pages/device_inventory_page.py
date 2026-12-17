@@ -1,4 +1,5 @@
 """Standalone read-only local device inventory."""
+from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
@@ -9,6 +10,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from wifisec.ui.presentation import GOOD, NEUTRAL
 from wifisec.ui.workers import DeviceInventoryWorker
 
 
@@ -21,10 +23,13 @@ class DeviceInventoryPage(QWidget):
         title = QLabel("Local Device Inventory")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("Devices your computer has recently seen on this network.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
         note = QLabel(
-            "Lists devices already present in this computer's local ARP/neighbor "
-            "cache. It does not scan, probe, or contact other devices; entries may "
-            "be stale or incomplete."
+            "Read from this computer's local cache only. Nothing is scanned "
+            "or contacted, and entries may be stale."
         )
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -58,8 +63,15 @@ class DeviceInventoryPage(QWidget):
     def show_results(self, rows):
         self.table.setRowCount(len(rows))
         for row, device in enumerate(rows):
-            for column, key in enumerate(("ip", "mac", "vendor", "interface", "state")):
-                self.table.setItem(row, column, QTableWidgetItem(device.get(key, "")))
+            for column, key in enumerate(
+                    ("ip", "mac", "vendor", "interface", "state")):
+                item = QTableWidgetItem(device.get(key, ""))
+                if key == "state":
+                    active = str(device.get(key, "")).casefold() in {
+                        "reachable", "permanent", "delay", "probe"}
+                    item.setForeground(
+                        QBrush(QColor(GOOD if active else NEUTRAL)))
+                self.table.setItem(row, column, item)
         self.table.resizeColumnsToContents()
         self.status_label.setText(
             f"Found {len(rows)} usable neighbor-cache entr"

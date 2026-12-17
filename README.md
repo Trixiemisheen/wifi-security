@@ -14,6 +14,15 @@ identifiers anonymized in exports by default.
 > **Authorized use only:** use Wi-Fi Security Suite only with networks and
 > devices you own or are explicitly authorized to assess.
 
+![Dashboard](docs/screenshots/dashboard.png)
+
+| Scanner | Scan Journal |
+| --- | --- |
+| ![Scanner with sample data](docs/screenshots/scanner.png) | ![Scan Journal possible rogue access point warning](docs/screenshots/scan-journal.png) |
+
+Screenshots use fictional sample data. A light "Daylight" theme is also
+available in Settings.
+
 ## What's new in v4.2.3
 
 - **Possible rogue access point warning:** the Scan Journal now flags a
@@ -26,6 +35,10 @@ identifiers anonymized in exports by default.
 - **Device vendors:** the Local Device Inventory now shows the registered
   vendor for each MAC address (looked up offline), and labels randomised
   MAC addresses as such.
+- **Interface polish:** a new light Daylight theme (with friendlier theme
+  names), signal bars and colour-coded security in the Scanner, colour-coded
+  changes in the Scan Journal, consistent page subtitles, clearer empty
+  states, and a dashboard layout fix so content no longer clips at the edge.
 - **Security fix:** saved-profile password lookup no longer runs through a
   shell, so a crafted profile name cannot inject shell commands. A lint rule
   now prevents shell subprocess calls from returning.

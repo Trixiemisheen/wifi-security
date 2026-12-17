@@ -26,6 +26,10 @@ class ChannelAnalysisPage(QWidget):
         title = QLabel("Channel Congestion")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("See which channels are crowded and where there is room.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
         note = QLabel(
             "Passively scans nearby access points and compares observed channel "
             "occupancy. It does not probe devices or change router settings."

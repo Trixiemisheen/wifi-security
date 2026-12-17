@@ -34,6 +34,10 @@ class CrackerPage(QWidget):
         title = QLabel("Cracker (Windows-native)")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("Offline password auditing for captures you are authorised to test.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
 
         hc = find_tool("hashcat")
         self.status = QLabel("hashcat: " + (hc or "not found — put hashcat.exe in tools/"))

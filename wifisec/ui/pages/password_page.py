@@ -31,6 +31,10 @@ class PasswordPage(QWidget):
         title = QLabel("Password Viewer")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("Saved networks on this computer, and QR codes for guests.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
 
         self.warning = QLabel(privilege_warning())
         self.warning.setObjectName("banner")
@@ -57,7 +61,15 @@ class PasswordPage(QWidget):
         self.table = QTableWidget(0, len(COLUMNS))
         self.table.setHorizontalHeaderLabels(COLUMNS)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
+        self.table.setSelectionBehavior(QTableWidget.SelectRows)
         layout.addWidget(self.table)
+        self.empty_label = QLabel(
+            "No profiles loaded yet. Press 'Load profiles' to list saved "
+            "networks, or 'Load with passwords' to reveal them.")
+        self.empty_label.setObjectName("empty_state")
+        self.empty_label.setWordWrap(True)
+        layout.addWidget(self.empty_label)
 
         self.profiles = []
 
@@ -75,6 +87,10 @@ class PasswordPage(QWidget):
 
     def on_results(self, profiles):
         self.profiles = profiles
+        self.empty_label.setVisible(not profiles)
+        if not profiles:
+            self.empty_label.setText(
+                "No saved Wi-Fi profiles were found on this computer.")
         self.table.setRowCount(0)
         for p in profiles:
             row = self.table.rowCount()

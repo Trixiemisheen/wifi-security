@@ -39,6 +39,10 @@ class AdapterCapabilitiesPage(QWidget):
         title = QLabel("Adapter Capabilities")
         title.setObjectName("page_title")
         layout.addWidget(title)
+        subtitle = QLabel("What your Wi-Fi adapter reports it can do.")
+        subtitle.setObjectName("page_subtitle")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
         note = QLabel(
             "Reads capabilities reported by the selected Wi-Fi adapter and OS. "
             "This is read-only; fields the driver or platform does not expose are "
