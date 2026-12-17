@@ -17,6 +17,12 @@ identifiers anonymized in exports by default.
 A light "Daylight" theme is available in Settings alongside the dark
 themes.
 
+## What's new in v4.3.1
+
+- **No more flashing console windows:** background system commands
+  (scanning, diagnostics, the disconnect watcher, and friends) now run
+  silently on Windows instead of popping up a command window each time.
+
 ## What's new in v4.3.0
 
 - **Sectioned Settings:** Appearance, Scanning, Privacy & safety, Updates,

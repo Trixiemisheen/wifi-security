@@ -584,7 +584,7 @@ wheels = [
 
 [[package]]
 name = "wifisec-suite"
-version = "4.3.0"
+version = "4.3.1"
 source = { editable = "." }
 dependencies = [
     { name = "manuf" },
