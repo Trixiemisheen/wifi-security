@@ -26,8 +26,8 @@ class Worker(QThread):
     failed = Signal(str)
     log_line = Signal(str)
 
-    def __init__(self, fn, *args, **kwargs):
-        super().__init__()
+    def __init__(self, fn, *args, parent=None, **kwargs):
+        super().__init__(parent)
         self._fn = fn
         self._args = args
         self._kwargs = kwargs
@@ -102,13 +102,17 @@ class ThroughputServerWorker(Worker):
     """Hosts one authenticated, temporary local throughput test."""
     ready = Signal(object)
 
-    def __init__(self, port):
+    def __init__(self, port, parent=None):
         super().__init__(
             run_local_throughput_server,
             port,
-            ready_callback=self.ready.emit,
+            ready_callback=self._emit_ready,
             cancel_check=self.cancel_check,
+            parent=parent,
         )
+
+    def _emit_ready(self, info):
+        self.ready.emit(info)
 
 
 class SignalMonitorWorker(Worker):

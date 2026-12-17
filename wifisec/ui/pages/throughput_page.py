@@ -113,7 +113,10 @@ class ThroughputPage(QWidget):
         self.run_button.setEnabled(False)
         self.stop_server_button.setEnabled(True)
         self.server_status.setText("Starting a temporary local test server...")
-        self.server_worker = ThroughputServerWorker(self.port_box.value())
+        self.server_worker = ThroughputServerWorker(
+            self.port_box.value(),
+            parent=self,
+        )
         self.server_worker.ready.connect(self.on_server_ready)
         self.server_worker.finished_ok.connect(self.on_server_finished)
         self.server_worker.failed.connect(self.on_server_error)

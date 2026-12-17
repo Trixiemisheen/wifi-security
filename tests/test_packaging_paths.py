@@ -1,4 +1,5 @@
 import ntpath
+import os
 
 from wifisec.core import config
 
@@ -63,3 +64,23 @@ def test_appimage_ignores_relative_xdg_data_home(monkeypatch):
     base_dir = config._get_base_dir("/tmp/_MEI12345/wifisec/core/config.pyc")
 
     assert base_dir == "/home/user/.local/share/wifisec-suite"
+
+
+def test_frozen_resources_use_pyinstaller_bundle_directory(monkeypatch, tmp_path):
+    monkeypatch.setattr(config.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(config.sys, "_MEIPASS", str(tmp_path), raising=False)
+
+    assert config.resource_path("packaging", "icons", "wifisec-suite.png") == str(
+        tmp_path / "packaging" / "icons" / "wifisec-suite.png"
+    )
+
+
+def test_source_resources_use_project_directory(monkeypatch):
+    monkeypatch.setattr(config.sys, "frozen", False, raising=False)
+
+    assert config.resource_path("packaging", "icons", "wifisec-suite.png") == os.path.join(
+        config.BASE_DIR,
+        "packaging",
+        "icons",
+        "wifisec-suite.png",
+    )

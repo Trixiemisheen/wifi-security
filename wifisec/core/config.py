@@ -37,6 +37,15 @@ LOGS_DIR = os.path.join(BASE_DIR, "logs")
 REPORTS_DIR = os.path.join(BASE_DIR, "reports")
 WORK_DIR = os.path.join(BASE_DIR, "attack_work")
 
+
+def resource_path(*path_parts):
+    """Resolve a read-only asset from source or the PyInstaller bundle."""
+    bundle_dir = getattr(sys, "_MEIPASS", BASE_DIR)
+    if not getattr(sys, "frozen", False):
+        bundle_dir = BASE_DIR
+    return os.path.join(bundle_dir, *path_parts)
+
+
 for _d in (DATA_DIR, LOGS_DIR, REPORTS_DIR, WORK_DIR):
     os.makedirs(_d, exist_ok=True)
 
@@ -45,7 +54,7 @@ RESULTS_FILE = os.path.join(DATA_DIR, "network.csv")
 SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
 
 TOOL_NAME = "WiFi Security Suite"
-TOOL_VERSION = "4.1.7"
+TOOL_VERSION = "4.2.2"
 AUTHOR = "Trixie Misheen"
 BANNER_CREDIT = f"{TOOL_NAME} v{TOOL_VERSION} | Created by {AUTHOR}"
 

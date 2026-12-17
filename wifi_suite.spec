@@ -8,7 +8,7 @@ a = Analysis(
     ["main.py"],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=[("packaging/icons/wifisec-suite.png", "packaging/icons")],
     hiddenimports=hiddenimports,
     hookspath=[],
     runtime_hooks=[],
@@ -24,7 +24,7 @@ exe = EXE(
     exclude_binaries=True,
     name="WiFiSecuritySuite",
     console=False,          # GUI app — no console window
-    icon=None,              # set "assets/icon.ico" when you have one
+    icon="packaging/icons/wifisec-suite.ico",
 )
 coll = COLLECT(
     exe,

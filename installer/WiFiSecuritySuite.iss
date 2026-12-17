@@ -1,5 +1,5 @@
 #ifndef AppVersion
-#define AppVersion "4.1.7"
+#define AppVersion "4.2.2"
 #endif
 
 [Setup]
@@ -7,6 +7,7 @@ AppId={{D0B13596-6779-4C5A-B23D-E13911B46EF2}
 AppName=WiFi Security Suite
 AppVersion={#AppVersion}
 AppPublisher=Trixie Misheen
+SetupIconFile=..\packaging\icons\wifisec-suite.ico
 DefaultDirName={localappdata}\Programs\WiFi Security Suite
 DefaultGroupName=WiFi Security Suite
 DisableProgramGroupPage=yes

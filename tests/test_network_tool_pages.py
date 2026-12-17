@@ -45,6 +45,9 @@ def test_main_window_navigation_includes_adapter_capabilities(monkeypatch):
         == Qt.ScrollBarAlwaysOff
     )
     assert not window.sidebar.item(0).icon().isNull()
+    assert window.sidebar.item(0).toolTip() == "Adapter Capabilities (Ctrl+1)"
+    assert window.sidebar.item(3).toolTip() == "Cracker"
+    assert not window.windowIcon().isNull()
     assert window.current_page_label.text() == PAGES[0][0]
     window.sidebar.setCurrentRow(11)
     assert window.stack.currentWidget() is window.scanner_page
@@ -274,3 +277,28 @@ def test_four_network_tools_have_separate_pages_and_controls(monkeypatch):
     for page in (channel, inventory, throughput, signal, capabilities):
         page.close()
     del app
+
+
+def test_throughput_server_worker_emits_ready_signal_while_page_owns_it(monkeypatch):
+    from wifisec.ui import workers
+
+    app = QApplication.instance() or QApplication([])
+
+    def fake_server(_port, ready_callback, cancel_check):
+        ready_callback({"port": 5201, "token": "one-time-key"})
+        assert not cancel_check()
+        return {"status": "stopped"}
+
+    monkeypatch.setattr(workers, "run_local_throughput_server", fake_server)
+    page = ThroughputPage()
+    page.start_server()
+    worker = page.server_worker
+
+    assert worker.parent() is page
+    assert worker.wait(2000)
+    app.processEvents()
+    assert page.token_edit.text() == "one-time-key"
+    assert page.server_status.text() == "The local test server stopped."
+
+    page.close()
+    del page, app

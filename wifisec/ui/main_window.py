@@ -1,5 +1,6 @@
 """Main window: sidebar + stacked pages, theme, startup update check."""
 from PySide6.QtCore import QTimer
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -14,7 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wifisec.core.config import TOOL_NAME
+from wifisec.core.config import TOOL_NAME, resource_path
 from wifisec.core.scanner import IS_WINDOWS, get_wifi_interfaces
 from wifisec.core.toolchain import LINUX_TOOLS, WINDOWS_TOOLS, tool_report
 from wifisec.services import scan_reminder
@@ -45,6 +46,9 @@ class MainWindow(QMainWindow):
     def __init__(self, smoke_test=False):
         super().__init__()
         self.setWindowTitle(f"{TOOL_NAME}")
+        self.setWindowIcon(
+            QIcon(resource_path("packaging", "icons", "wifisec-suite.png"))
+        )
         self.resize(1100, 700)
 
         self._settings = settings_service.load_settings()

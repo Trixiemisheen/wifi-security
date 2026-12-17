@@ -7,7 +7,7 @@ a = Analysis(
     ["main.py"],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=[("packaging/icons/wifisec-suite.png", "packaging/icons")],
     hiddenimports=hiddenimports,
     hookspath=[],
     runtime_hooks=[],
@@ -28,5 +28,6 @@ exe = EXE(
     strip=False,
     upx=False,
     console=False,
+    icon="packaging/icons/wifisec-suite.ico",
     disable_windowed_traceback=False,
 )

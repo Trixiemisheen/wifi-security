@@ -1,6 +1,6 @@
 """Branded navigation sidebar."""
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -29,21 +29,21 @@ PAGES = [
     ("Throughput Test", "Ctrl+9"),
 ]
 
-_ICON_GLYPHS = {
-    "Adapter Capabilities": "AD",
-    "Channel Congestion": "CH",
-    "Connection Diagnostics": "DI",
-    "Cracker": "CR",
-    "Dashboard": "DB",
-    "Fix-It Guide": "FX",
-    "Live Signal Monitor": "SG",
-    "Local Device Inventory": "DV",
-    "Password Viewer": "PW",
-    "Pentest": "PT",
-    "Scan Journal": "JR",
-    "Scanner": "SC",
-    "Settings": "ST",
-    "Throughput Test": "TP",
+_ICON_TYPES = {
+    "Adapter Capabilities": "adapter",
+    "Channel Congestion": "channels",
+    "Connection Diagnostics": "diagnostics",
+    "Cracker": "key",
+    "Dashboard": "dashboard",
+    "Fix-It Guide": "shield",
+    "Live Signal Monitor": "signal",
+    "Local Device Inventory": "devices",
+    "Password Viewer": "lock",
+    "Pentest": "target",
+    "Scan Journal": "journal",
+    "Scanner": "radar",
+    "Settings": "settings",
+    "Throughput Test": "throughput",
 }
 
 _ICON_COLORS = (
@@ -65,9 +65,145 @@ def _navigation_icon(glyph, color):
     painter.setPen(Qt.NoPen)
     painter.setBrush(QColor(color).lighter(165))
     painter.drawRoundedRect(1, 1, 30, 30, 9, 9)
-    painter.setPen(QColor(color).darker(125))
-    painter.setFont(QFont("Segoe UI", 8, QFont.Bold))
-    painter.drawText(pixmap.rect(), Qt.AlignCenter, glyph)
+    painter.setPen(QPen(QColor(color).darker(145), 2.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    painter.setBrush(Qt.NoBrush)
+
+    path = QPainterPath()
+    if glyph == "adapter":
+        path.addRoundedRect(10, 9, 12, 14, 2, 2)
+        for x in (7, 25):
+            path.moveTo(x, 12)
+            path.lineTo(10 if x < 16 else 22, 12)
+            path.moveTo(x, 20)
+            path.lineTo(10 if x < 16 else 22, 20)
+        path.moveTo(13, 6)
+        path.lineTo(13, 9)
+        path.moveTo(19, 6)
+        path.lineTo(19, 9)
+        path.moveTo(13, 23)
+        path.lineTo(13, 26)
+        path.moveTo(19, 23)
+        path.lineTo(19, 26)
+    elif glyph == "channels":
+        path.moveTo(7, 25)
+        path.lineTo(25, 25)
+        for x, top in ((10, 18), (16, 11), (22, 15)):
+            path.moveTo(x, 25)
+            path.lineTo(x, top)
+    elif glyph == "diagnostics":
+        path.addEllipse(7, 7, 18, 18)
+        path.moveTo(12, 16)
+        path.lineTo(15, 19)
+        path.lineTo(21, 12)
+    elif glyph == "key":
+        path.addEllipse(6, 9, 13, 13)
+        path.moveTo(18, 18)
+        path.lineTo(26, 26)
+        path.moveTo(22, 22)
+        path.lineTo(25, 19)
+    elif glyph == "dashboard":
+        for x, y in ((7, 7), (18, 7), (7, 18), (18, 18)):
+            path.addRoundedRect(x, y, 7, 7, 1.5, 1.5)
+    elif glyph == "shield":
+        path.moveTo(16, 5)
+        path.lineTo(25, 9)
+        path.lineTo(24, 18)
+        path.cubicTo(23, 23, 20, 26, 16, 28)
+        path.cubicTo(12, 26, 9, 23, 8, 18)
+        path.lineTo(7, 9)
+        path.closeSubpath()
+        path.moveTo(12, 16)
+        path.lineTo(15, 19)
+        path.lineTo(21, 12)
+    elif glyph == "signal":
+        path.moveTo(6, 13)
+        path.cubicTo(12, 7, 20, 7, 26, 13)
+        path.moveTo(10, 17)
+        path.cubicTo(14, 13, 18, 13, 22, 17)
+        path.moveTo(14, 21)
+        path.cubicTo(15, 20, 17, 20, 18, 21)
+        path.addEllipse(14, 24, 4, 4)
+    elif glyph == "devices":
+        path.addRoundedRect(11, 6, 10, 8, 1.5, 1.5)
+        path.addRoundedRect(5, 20, 9, 7, 1.5, 1.5)
+        path.addRoundedRect(18, 20, 9, 7, 1.5, 1.5)
+        path.moveTo(16, 14)
+        path.lineTo(16, 17)
+        path.lineTo(9, 17)
+        path.lineTo(9, 20)
+        path.moveTo(16, 17)
+        path.lineTo(23, 17)
+        path.lineTo(23, 20)
+    elif glyph == "lock":
+        path.addRoundedRect(7, 14, 18, 13, 2, 2)
+        path.moveTo(11, 14)
+        path.lineTo(11, 11)
+        path.cubicTo(11, 4, 21, 4, 21, 11)
+        path.lineTo(21, 14)
+        path.moveTo(16, 18)
+        path.lineTo(16, 23)
+    elif glyph == "target":
+        path.addEllipse(6, 6, 20, 20)
+        path.addEllipse(11, 11, 10, 10)
+        path.moveTo(16, 4)
+        path.lineTo(16, 11)
+        path.moveTo(16, 21)
+        path.lineTo(16, 28)
+        path.moveTo(4, 16)
+        path.lineTo(11, 16)
+        path.moveTo(21, 16)
+        path.lineTo(28, 16)
+    elif glyph == "journal":
+        path.moveTo(9, 6)
+        path.lineTo(20, 6)
+        path.lineTo(24, 10)
+        path.lineTo(24, 26)
+        path.lineTo(9, 26)
+        path.closeSubpath()
+        path.moveTo(19, 6)
+        path.lineTo(19, 11)
+        path.lineTo(24, 11)
+        for y in (16, 20, 24):
+            path.moveTo(12, y)
+            path.lineTo(20, y)
+    elif glyph == "radar":
+        path.addEllipse(6, 6, 20, 20)
+        path.moveTo(16, 16)
+        path.lineTo(23, 9)
+        path.moveTo(16, 9)
+        path.lineTo(16, 16)
+        path.lineTo(23, 16)
+        path.moveTo(8, 16)
+        path.lineTo(10, 16)
+        path.moveTo(16, 24)
+        path.lineTo(16, 22)
+    elif glyph == "settings":
+        path.addEllipse(12, 12, 8, 8)
+        for x1, y1, x2, y2 in (
+            (16, 5, 16, 10),
+            (16, 22, 16, 27),
+            (5, 16, 10, 16),
+            (22, 16, 27, 16),
+            (8, 8, 11, 11),
+            (21, 21, 24, 24),
+            (21, 11, 24, 8),
+            (8, 24, 11, 21),
+        ):
+            path.moveTo(x1, y1)
+            path.lineTo(x2, y2)
+    elif glyph == "throughput":
+        path.moveTo(6, 11)
+        path.lineTo(23, 11)
+        path.lineTo(19, 7)
+        path.moveTo(23, 11)
+        path.lineTo(19, 15)
+        path.moveTo(26, 21)
+        path.lineTo(9, 21)
+        path.lineTo(13, 17)
+        path.moveTo(9, 21)
+        path.lineTo(13, 25)
+
+    painter.drawPath(path)
     painter.end()
     return QIcon(pixmap)
 
@@ -123,12 +259,11 @@ class Sidebar(QWidget):
         self.navigation.setAccessibleName("Main navigation")
         for index, (name, shortcut) in enumerate(PAGES):
             item = QListWidgetItem(
-                _navigation_icon(_ICON_GLYPHS[name], _ICON_COLORS[index % len(_ICON_COLORS)]),
+                _navigation_icon(_ICON_TYPES[name], _ICON_COLORS[index % len(_ICON_COLORS)]),
                 name,
             )
             item.setData(Qt.AccessibleTextRole, name)
-            if shortcut:
-                item.setToolTip(f"{name} ({shortcut})")
+            item.setToolTip(f"{name} ({shortcut})" if shortcut else name)
             self.navigation.addItem(item)
         self.navigation.currentRowChanged.connect(self.currentRowChanged)
         layout.addWidget(self.navigation, 1)
@@ -154,9 +289,6 @@ class Sidebar(QWidget):
         self._brand_copy.setVisible(not compact)
         self._section_label.setVisible(not compact)
         self._privacy_label.setVisible(not compact)
-        self.navigation.setProperty("compact", compact)
-        self.navigation.style().unpolish(self.navigation)
-        self.navigation.style().polish(self.navigation)
 
     def item(self, row):
         return self.navigation.item(row)
