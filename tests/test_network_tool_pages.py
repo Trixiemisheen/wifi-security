@@ -2,6 +2,7 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from wifisec.ui.pages.adapter_capabilities_page import AdapterCapabilitiesPage
@@ -39,6 +40,10 @@ def test_main_window_navigation_includes_adapter_capabilities(monkeypatch):
     )
     assert window.pages[0] is window.adapter_capabilities_page
     assert window.pages[-1] is window.throughput_page
+    assert (
+        window.sidebar.navigation.horizontalScrollBarPolicy()
+        == Qt.ScrollBarAlwaysOff
+    )
     assert not window.sidebar.item(0).icon().isNull()
     assert window.current_page_label.text() == PAGES[0][0]
     window.sidebar.setCurrentRow(11)
@@ -77,6 +82,41 @@ def test_main_window_smoke_mode_skips_startup_network_work(monkeypatch):
     window = main_window.MainWindow(smoke_test=True)
 
     assert window.stack.count() == len(window.pages)
+    window.close()
+    del app
+
+
+def test_all_pages_fit_default_and_compact_window_widths(monkeypatch):
+    from wifisec.core import scanner
+    from wifisec.services import settings
+    from wifisec.ui import main_window
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(scanner, "get_wifi_interfaces", lambda: [])
+    monkeypatch.setattr(
+        settings,
+        "load_settings",
+        lambda: {**settings.DEFAULTS, "default_interface": ""},
+    )
+    window = main_window.MainWindow(smoke_test=True)
+    window.resize(1100, 700)
+    window.show()
+    app.processEvents()
+
+    assert window.width() == 1100
+    assert all(
+        page.minimumSizeHint().width() <= window.stack.width()
+        for page in window.pages
+    )
+
+    window.resize(960, 700)
+    app.processEvents()
+    assert window.sidebar.width() == 80
+    assert all(
+        page.minimumSizeHint().width() <= window.stack.width()
+        for page in window.pages
+    )
+
     window.close()
     del app
 

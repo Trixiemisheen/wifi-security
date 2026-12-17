@@ -52,11 +52,15 @@ class ConnectionDiagnosticsPage(QWidget):
         self.refresh_button = QPushButton("Refresh interfaces")
         self.refresh_button.clicked.connect(self.refresh_interfaces)
         controls.addWidget(self.refresh_button)
-        self.run_button = QPushButton("Run diagnostics")
-        self.run_button.clicked.connect(self.start_diagnostics)
-        controls.addWidget(self.run_button)
         controls.addStretch()
         layout.addLayout(controls)
+
+        actions = QHBoxLayout()
+        self.run_button = QPushButton("Run diagnostics")
+        self.run_button.clicked.connect(self.start_diagnostics)
+        actions.addStretch()
+        actions.addWidget(self.run_button)
+        layout.addLayout(actions)
 
         self.status_label = QLabel("Run diagnostics to check this connection.")
         self.status_label.setWordWrap(True)

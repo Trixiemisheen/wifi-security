@@ -97,6 +97,12 @@ def build_qss(theme_name="dev_cyan", density="comfortable"):
         color: {t['accent']};
         font-weight: 650;
     }}
+    QListWidget#sidebar[compact="true"]::item {{
+        padding-left: 0;
+        padding-right: 0;
+        margin-left: 1px;
+        margin-right: 1px;
+    }}
     QWidget#workspace_header {{
         background: {t['bg']};
         border-bottom: 1px solid {t['border']};

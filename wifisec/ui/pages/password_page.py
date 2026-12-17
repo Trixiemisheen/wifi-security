@@ -30,6 +30,7 @@ class PasswordPage(QWidget):
 
         self.warning = QLabel(privilege_warning())
         self.warning.setObjectName("banner")
+        self.warning.setWordWrap(True)
         self.warning.setVisible(bool(privilege_warning()))
         layout.addWidget(self.warning)
 

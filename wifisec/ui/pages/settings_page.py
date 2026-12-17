@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QFormLayout,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -97,19 +98,19 @@ class SettingsPage(QWidget):
         privacy_paths.setWordWrap(True)
         privacy_layout.addWidget(privacy_paths)
 
-        privacy_buttons = QHBoxLayout()
+        privacy_buttons = QGridLayout()
         clean_export_btn = QPushButton("Export clean report")
         clean_export_btn.setToolTip(
             "Save an anonymized Security Passport in the local reports folder.")
         clean_export_btn.clicked.connect(self.export_clean_report)
-        privacy_buttons.addWidget(clean_export_btn)
         clear_history_btn = QPushButton("Clear scan history")
         clear_history_btn.clicked.connect(self.clear_scan_history)
-        privacy_buttons.addWidget(clear_history_btn)
         support_bundle_btn = QPushButton("Export support bundle")
         support_bundle_btn.clicked.connect(self.export_support_bundle)
-        privacy_buttons.addWidget(support_bundle_btn)
-        privacy_buttons.addStretch()
+        privacy_buttons.addWidget(clean_export_btn, 0, 0)
+        privacy_buttons.addWidget(clear_history_btn, 0, 1)
+        privacy_buttons.addWidget(support_bundle_btn, 1, 0)
+        privacy_buttons.setColumnStretch(1, 1)
         privacy_layout.addLayout(privacy_buttons)
         backup_buttons = QHBoxLayout()
         backup_btn = QPushButton("Back up settings & scan history")

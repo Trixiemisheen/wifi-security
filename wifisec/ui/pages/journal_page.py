@@ -3,7 +3,7 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
-    QHBoxLayout,
+    QGridLayout,
     QInputDialog,
     QLabel,
     QMessageBox,
@@ -38,28 +38,31 @@ class ScanJournalPage(QWidget):
         note.setWordWrap(True)
         layout.addWidget(note)
 
-        controls = QHBoxLayout()
+        controls = QGridLayout()
         refresh_button = QPushButton("Refresh")
         refresh_button.clicked.connect(self.refresh)
-        controls.addWidget(refresh_button)
         clear_button = QPushButton("Clear journal")
         clear_button.clicked.connect(self.clear)
-        controls.addWidget(clear_button)
         reminder_button = QPushButton("Set scan reminder")
         reminder_button.clicked.connect(self.set_scan_reminder)
-        controls.addWidget(reminder_button)
         clear_reminder_button = QPushButton("Clear reminder")
         clear_reminder_button.clicked.connect(self.clear_scan_reminder)
-        controls.addWidget(clear_reminder_button)
         passport_button = QPushButton("Export Security Passport")
         passport_button.clicked.connect(self.export_passport)
-        controls.addWidget(passport_button)
         self.anonymize_passport_cb = QCheckBox("Anonymize report")
         self.anonymize_passport_cb.setChecked(True)
         self.anonymize_passport_cb.setToolTip(
             "Replace network names and BSSIDs in the passport.")
-        controls.addWidget(self.anonymize_passport_cb)
-        controls.addStretch()
+        for index, widget in enumerate((
+            refresh_button,
+            clear_button,
+            reminder_button,
+            clear_reminder_button,
+            passport_button,
+            self.anonymize_passport_cb,
+        )):
+            controls.addWidget(widget, index // 3, index % 3)
+        controls.setColumnStretch(2, 1)
         layout.addLayout(controls)
 
         self.status_label = QLabel()

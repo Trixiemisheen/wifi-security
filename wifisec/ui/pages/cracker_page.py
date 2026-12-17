@@ -38,6 +38,7 @@ class CrackerPage(QWidget):
         hc = find_tool("hashcat")
         self.status = QLabel("hashcat: " + (hc or "not found — put hashcat.exe in tools/"))
         self.status.setObjectName("banner" if not hc else "")
+        self.status.setWordWrap(True)
         layout.addWidget(self.status)
 
         row1 = QHBoxLayout()

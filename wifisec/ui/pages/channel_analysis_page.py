@@ -40,11 +40,15 @@ class ChannelAnalysisPage(QWidget):
         self.refresh_button = QPushButton("Refresh interfaces")
         self.refresh_button.clicked.connect(self.refresh_interfaces)
         controls.addWidget(self.refresh_button)
-        self.analyze_button = QPushButton("Scan and analyze")
-        self.analyze_button.clicked.connect(self.start_analysis)
-        controls.addWidget(self.analyze_button)
         controls.addStretch()
         layout.addLayout(controls)
+
+        actions = QHBoxLayout()
+        self.analyze_button = QPushButton("Scan and analyze")
+        self.analyze_button.clicked.connect(self.start_analysis)
+        actions.addStretch()
+        actions.addWidget(self.analyze_button)
+        layout.addLayout(actions)
 
         self.status_label = QLabel("Run an analysis to compare observed channels.")
         self.status_label.setWordWrap(True)

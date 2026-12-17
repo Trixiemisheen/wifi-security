@@ -2,11 +2,13 @@
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QDialog,
     QHBoxLayout,
     QLabel,
     QMainWindow,
     QMessageBox,
+    QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -109,6 +111,7 @@ class MainWindow(QMainWindow):
             self.throughput_page,
         ]
         for page in self.pages:
+            self._prepare_page_width(page)
             self.stack.addWidget(page)
         self.dashboard_page.navigation_requested.connect(self._select_page_named)
         self.scanner_page.journal_updated.connect(self.journal_page.refresh)
@@ -140,6 +143,21 @@ class MainWindow(QMainWindow):
             self._start_update_check()
             QTimer.singleShot(0, self._show_startup_guides)
 
+    @staticmethod
+    def _prepare_page_width(page):
+        for label in page.findChildren(QLabel):
+            if label.objectName() in {"banner", "page_title"}:
+                label.setWordWrap(True)
+            if label.wordWrap():
+                policy = label.sizePolicy()
+                policy.setHorizontalPolicy(QSizePolicy.Ignored)
+                label.setSizePolicy(policy)
+        for combo in page.findChildren(QComboBox):
+            combo.setSizeAdjustPolicy(
+                QComboBox.AdjustToMinimumContentsLengthWithIcon
+            )
+            combo.setMinimumContentsLength(12)
+
     def _select_page(self, index):
         self.stack.setCurrentIndex(index)
         item = self.sidebar.item(index)
@@ -151,6 +169,11 @@ class MainWindow(QMainWindow):
             if self.sidebar.item(index).text() == page_name:
                 self.sidebar.setCurrentRow(index)
                 return
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "sidebar"):
+            self.sidebar.set_compact(event.size().width() < 1000)
 
     def apply_theme(self):
         s = settings_service.load_settings()

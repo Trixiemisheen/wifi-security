@@ -54,11 +54,15 @@ class AdapterCapabilitiesPage(QWidget):
         self.refresh_button = QPushButton("Refresh interfaces")
         self.refresh_button.clicked.connect(self.refresh_interfaces)
         controls.addWidget(self.refresh_button)
-        self.inspect_button = QPushButton("Inspect adapter")
-        self.inspect_button.clicked.connect(self.inspect_adapter)
-        controls.addWidget(self.inspect_button)
         controls.addStretch()
         layout.addLayout(controls)
+
+        actions = QHBoxLayout()
+        self.inspect_button = QPushButton("Inspect adapter")
+        self.inspect_button.clicked.connect(self.inspect_adapter)
+        actions.addStretch()
+        actions.addWidget(self.inspect_button)
+        layout.addLayout(actions)
 
         self.status_label = QLabel("Select an adapter to inspect its reported capabilities.")
         self.status_label.setWordWrap(True)

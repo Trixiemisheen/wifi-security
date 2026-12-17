@@ -78,9 +78,12 @@ class Sidebar(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("navigation_panel")
-        self.setFixedWidth(244)
+        self.setMinimumWidth(72)
+        self.setMaximumWidth(244)
+        self._compact = False
 
         layout = QVBoxLayout(self)
+        self._layout = layout
         layout.setContentsMargins(15, 20, 15, 16)
         layout.setSpacing(12)
 
@@ -100,18 +103,23 @@ class Sidebar(QWidget):
         brand_tagline.setObjectName("eyebrow")
         brand_text.addWidget(brand_name)
         brand_text.addWidget(brand_tagline)
-        brand.addLayout(brand_text, 1)
+        brand_copy = QWidget()
+        brand_copy.setLayout(brand_text)
+        self._brand_copy = brand_copy
+        brand.addWidget(brand_copy, 1)
         layout.addLayout(brand)
 
         section_label = QLabel("YOUR TOOLKIT")
         section_label.setObjectName("eyebrow")
         section_label.setContentsMargins(4, 12, 0, 0)
+        self._section_label = section_label
         layout.addWidget(section_label)
 
         self.navigation = QListWidget()
         self.navigation.setObjectName("sidebar")
         self.navigation.setIconSize(QSize(32, 32))
         self.navigation.setSpacing(2)
+        self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.navigation.setAccessibleName("Main navigation")
         for index, (name, shortcut) in enumerate(PAGES):
             item = QListWidgetItem(
@@ -128,7 +136,27 @@ class Sidebar(QWidget):
         privacy = QLabel("●  LOCAL-FIRST\nYour network data stays on this device.")
         privacy.setObjectName("privacy_badge")
         privacy.setWordWrap(True)
+        self._privacy_label = privacy
         layout.addWidget(privacy)
+        self.set_compact(False)
+
+    def set_compact(self, compact):
+        if self._compact == compact:
+            return
+        self._compact = compact
+        self._layout.setContentsMargins(
+            8 if compact else 15,
+            20,
+            8 if compact else 15,
+            16,
+        )
+        self.setMaximumWidth(80 if compact else 244)
+        self._brand_copy.setVisible(not compact)
+        self._section_label.setVisible(not compact)
+        self._privacy_label.setVisible(not compact)
+        self.navigation.setProperty("compact", compact)
+        self.navigation.style().unpolish(self.navigation)
+        self.navigation.style().polish(self.navigation)
 
     def item(self, row):
         return self.navigation.item(row)
