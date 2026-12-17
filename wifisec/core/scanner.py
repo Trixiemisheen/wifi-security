@@ -8,6 +8,7 @@ from datetime import datetime
 
 from wifisec.core.config import DATA_DIR, REPORTS_DIR, SCAN_TIMEOUT, TOOL_NAME
 from wifisec.core.logging_utils import log_event
+from wifisec.core.proc import run_hidden
 
 IS_WINDOWS = (os.name == "nt")
 
@@ -28,7 +29,7 @@ def c(text, *styles):
 
 def _run_text_command(command, timeout=None):
     encoding = "mbcs" if IS_WINDOWS else "utf-8"
-    return subprocess.run(
+    return run_hidden(
         command,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

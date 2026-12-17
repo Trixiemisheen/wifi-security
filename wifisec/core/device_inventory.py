@@ -6,6 +6,7 @@ import re
 import subprocess
 
 from wifisec.core.mac_vendor import vendor_for_mac
+from wifisec.core.proc import run_hidden
 
 IS_WINDOWS = os.name == "nt"
 WINDOWS_COMMAND_TIMEOUT = 30
@@ -23,7 +24,7 @@ class DeviceInventoryError(Exception):
 
 def _run(command):
     try:
-        result = subprocess.run(
+        result = run_hidden(
             command,
             capture_output=True,
             text=True,

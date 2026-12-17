@@ -3,10 +3,12 @@ import csv
 import re
 import subprocess
 
+from wifisec.core.proc import check_output_hidden
+
 
 def get_wifi_profiles() -> list[dict]:
     try:
-        output = subprocess.check_output(
+        output = check_output_hidden(
             ["netsh", "wlan", "show", "profiles"],
             stderr=subprocess.STDOUT,
             timeout=10,
@@ -33,7 +35,7 @@ def get_wifi_password(profile_name: str) -> str | None:
         # Pass the profile name as a single argv entry, never through a
         # shell: profile names come from saved networks and may contain
         # quotes or shell metacharacters.
-        output = subprocess.check_output(
+        output = check_output_hidden(
             [
                 "netsh",
                 "wlan",

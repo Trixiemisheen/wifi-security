@@ -5,6 +5,8 @@ import os
 import re
 import subprocess
 
+from wifisec.core.proc import run_hidden
+
 IS_WINDOWS = os.name == "nt"
 DNS_TEST_NAME = "example.com"
 WINDOWS_IP_CONFIG_COMMAND = (
@@ -24,7 +26,7 @@ class DiagnosticsError(Exception):
 
 def _run(command, timeout=5):
     try:
-        result = subprocess.run(
+        result = run_hidden(
             command,
             capture_output=True,
             text=True,

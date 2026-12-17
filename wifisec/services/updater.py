@@ -14,6 +14,7 @@ import zipfile
 from pathlib import PurePosixPath
 
 from wifisec.core.config import BASE_DIR, TOOL_VERSION
+from wifisec.core.proc import run_hidden
 
 REPOSITORY = "Trixiemisheen/wifi-security"
 RELEASES_PAGE = f"https://github.com/{REPOSITORY}/releases/latest"
@@ -366,7 +367,7 @@ def check_for_updates(project_dir: str | None = None, force: bool = False) -> st
         return "skipped: Git is not installed or is not on PATH"
 
     try:
-        repo = subprocess.run(
+        repo = run_hidden(
             ["git", "-C", project_dir, "rev-parse", "--is-inside-work-tree"],
             capture_output=True, text=True, timeout=10)
         if repo.returncode != 0 or repo.stdout.strip() != "true":
@@ -375,19 +376,19 @@ def check_for_updates(project_dir: str | None = None, force: bool = False) -> st
                 f"download updates from {RELEASES_PAGE}"
             )
 
-        before = subprocess.run(
+        before = run_hidden(
             ["git", "-C", project_dir, "rev-parse", "HEAD"],
             capture_output=True, text=True, timeout=10)
         if before.returncode != 0:
             return f"failed: could not read current Git revision: {_failure_message(before)}"
 
-        result = subprocess.run(
+        result = run_hidden(
             ["git", "-C", project_dir, "pull", "--ff-only"],
             capture_output=True, text=True, timeout=30)
         if result.returncode != 0:
             return f"failed: git pull --ff-only: {_failure_message(result)}"
 
-        after = subprocess.run(
+        after = run_hidden(
             ["git", "-C", project_dir, "rev-parse", "HEAD"],
             capture_output=True, text=True, timeout=10)
         if after.returncode != 0:

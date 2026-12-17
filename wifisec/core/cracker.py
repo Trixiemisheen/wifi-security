@@ -3,6 +3,7 @@ import os
 import subprocess
 
 from wifisec.core.config import DATA_DIR
+from wifisec.core.proc import popen_hidden, run_hidden
 from wifisec.core.toolchain import find_tool
 
 POTFILE = os.path.join(DATA_DIR, "hashcat.potfile")
@@ -31,7 +32,7 @@ def normalize_to_22000(path, log_callback=None):
         return None
     out = os.path.splitext(path)[0] + ".22000"
     try:
-        subprocess.run([tool, "-o", out, path],
+        run_hidden([tool, "-o", out, path],
                        capture_output=True, text=True, timeout=180)
     except (OSError, subprocess.SubprocessError) as exc:
         log(f"[!] Conversion failed: {exc}")
@@ -60,7 +61,7 @@ def crack(hashfile, wordlist, mode=22000, log_callback=None, cancel_check=None):
         cmd.append(wordlist)
     log("[*] " + " ".join(cmd))
 
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
+    proc = popen_hidden(cmd, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True,
                             errors="ignore", bufsize=1)
     try:
@@ -74,7 +75,7 @@ def crack(hashfile, wordlist, mode=22000, log_callback=None, cancel_check=None):
     except subprocess.TimeoutExpired:
         proc.kill()
 
-    show = subprocess.run(
+    show = run_hidden(
         [hc, "-m", str(mode), hashfile, "--show", "--potfile-path", POTFILE],
         capture_output=True, text=True, errors="ignore", timeout=120)
     results = []

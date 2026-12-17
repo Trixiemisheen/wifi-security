@@ -1,8 +1,8 @@
 """Experimental native Windows 802.11 capture: netsh trace -> pcapng -> 22000."""
 import os
-import subprocess
 import time
 
+from wifisec.core.proc import run_hidden
 from wifisec.core.toolchain import find_tool
 
 
@@ -24,8 +24,8 @@ def capture_wireless(duration=30, out_dir=None, log_callback=None,
     os.makedirs(out_dir, exist_ok=True)
     etl = os.path.join(out_dir, f"wifi_trace_{int(time.time())}.etl")
 
-    subprocess.run(["netsh", "trace", "stop"], capture_output=True)
-    start = subprocess.run(
+    run_hidden(["netsh", "trace", "stop"], capture_output=True)
+    start = run_hidden(
         ["netsh", "trace", "start", f"tracefile={etl}",
          "capture=yes", "wireless=yes", "overwrite=yes"],
         capture_output=True, text=True, errors="ignore")
@@ -40,7 +40,7 @@ def capture_wireless(duration=30, out_dir=None, log_callback=None,
             break
         time.sleep(1)
         waited += 1
-    subprocess.run(["netsh", "trace", "stop"], capture_output=True)
+    run_hidden(["netsh", "trace", "stop"], capture_output=True)
 
     if not os.path.exists(etl):
         log("[!] No trace file produced (driver may not support wireless capture).")
@@ -51,12 +51,12 @@ def capture_wireless(duration=30, out_dir=None, log_callback=None,
         log("[!] etl2pcapng missing - install it to convert the .etl file.")
         return etl
     pcap = etl[:-4] + ".pcapng"
-    subprocess.run([conv, etl, pcap], capture_output=True, timeout=180)
+    run_hidden([conv, etl, pcap], capture_output=True, timeout=180)
 
     hcx = find_tool("hcxpcapngtool")
     if hcx and os.path.exists(pcap):
         h22 = etl[:-4] + ".22000"
-        subprocess.run([hcx, "-o", h22, pcap], capture_output=True, timeout=180)
+        run_hidden([hcx, "-o", h22, pcap], capture_output=True, timeout=180)
         if os.path.exists(h22) and os.path.getsize(h22) > 0:
             log(f"[+] Hash ready: {h22}")
             return h22

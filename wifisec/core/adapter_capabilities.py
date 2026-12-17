@@ -3,6 +3,8 @@ import os
 import re
 import subprocess
 
+from wifisec.core.proc import run_hidden
+
 IS_WINDOWS = os.name == "nt"
 WINDOWS_DRIVER_FIELDS = {
     "interface name": "interface",
@@ -30,7 +32,7 @@ class AdapterCapabilitiesError(Exception):
 
 def _run(command, timeout=10):
     try:
-        result = subprocess.run(
+        result = run_hidden(
             command,
             capture_output=True,
             text=True,
