@@ -569,7 +569,7 @@ wheels = [
 
 [[package]]
 name = "wifisec-suite"
-version = "4.1.7"
+version = "4.2.2"
 source = { editable = "." }
 dependencies = [
     { name = "pyside6" },

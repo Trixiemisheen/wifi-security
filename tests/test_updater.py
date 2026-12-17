@@ -122,6 +122,7 @@ def test_release_metadata_reads_latest_windows_package_from_checksum_manifest(
 
 def test_frozen_windows_install_reports_release_update_available(monkeypatch):
     monkeypatch.delenv("WIFI_SUITE_SKIP_UPDATE_CHECK", raising=False)
+    monkeypatch.setattr(updater, "TOOL_VERSION", "4.1.7")
     monkeypatch.setattr(updater, "_is_frozen_windows", lambda: True)
     monkeypatch.setattr(updater, "_release_metadata", _release)
 
@@ -137,6 +138,7 @@ def test_forced_frozen_windows_update_downloads_only_verified_release(monkeypatc
         return "update-scheduled:v4.1.8"
 
     monkeypatch.delenv("WIFI_SUITE_SKIP_UPDATE_CHECK", raising=False)
+    monkeypatch.setattr(updater, "TOOL_VERSION", "4.1.7")
     monkeypatch.setattr(updater, "_is_frozen_windows", lambda: True)
     monkeypatch.setattr(updater, "_release_metadata", lambda: release)
     monkeypatch.setattr(updater, "_download_and_schedule_update", stage)
@@ -151,6 +153,7 @@ def test_forced_frozen_windows_update_downloads_only_verified_release(monkeypatc
 
 def test_frozen_windows_install_is_up_to_date(monkeypatch):
     monkeypatch.delenv("WIFI_SUITE_SKIP_UPDATE_CHECK", raising=False)
+    monkeypatch.setattr(updater, "TOOL_VERSION", "4.1.7")
     monkeypatch.setattr(updater, "_is_frozen_windows", lambda: True)
     monkeypatch.setattr(updater, "_release_metadata", lambda: _release("v4.1.6"))
 

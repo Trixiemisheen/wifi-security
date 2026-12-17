@@ -1,8 +1,37 @@
 # Wi-Fi Security Suite
 
-A desktop application for inspecting and auditing Wi-Fi networks and saved
-profiles. Use it only with networks and devices you own or are explicitly
-authorized to assess.
+[![checks](https://github.com/Trixiemisheen/wifi-security/actions/workflows/compile-check.yml/badge.svg)](https://github.com/Trixiemisheen/wifi-security/actions/workflows/compile-check.yml)
+[![Latest release](https://img.shields.io/github/v/release/Trixiemisheen/wifi-security)](https://github.com/Trixiemisheen/wifi-security/releases/latest)
+[![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue.svg)](LICENCE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+
+A local-first desktop application for inspecting and auditing Wi-Fi networks
+and saved profiles on Windows and Linux. It combines passive scanning, Wi-Fi
+health and channel analysis, connection diagnostics, adapter inspection, a
+scan journal, and exportable security reports in one interface — with network
+identifiers anonymized in exports by default.
+
+> **Authorized use only:** use Wi-Fi Security Suite only with networks and
+> devices you own or are explicitly authorized to assess.
+
+## What's new in v4.2.2
+
+- **Wi-Fi health snapshot** on the dashboard: current link details, nearby
+  access-point and security observations, gateway status, channel guidance,
+  and follow-up links, refreshed in the background.
+- **Refreshed interface:** improved layout, branding, and widget arrangement
+  across the dashboard, scanner, journal, diagnostics, and other pages, with
+  better responsiveness and text wrapping at smaller window sizes.
+- **Linux packaging fix:** the AppImage now includes the runtime dependencies
+  it needs, and its smoke test runs against the correct command path.
+
+## Supported platforms
+
+| Platform | Package | Notes |
+| --- | --- | --- |
+| Windows x64 | Setup installer, portable executable, or folder ZIP | Monitor-mode assessment options are Linux-only; Windows assessment supports open-network connections and saved-profile reuse. |
+| Linux x86_64 | AppImage, or install from source | Some operations need elevated privileges and optional system tools, depending on the adapter and feature. |
+| Other systems | Install from source | Python 3.10 or newer; feature availability depends on the operating system, permissions, wireless adapter, and optional system tools. |
 
 ## Requirements
 
@@ -88,7 +117,6 @@ The desktop interface includes:
   deletion
 - Scanner TXT reports with a security summary, recommendations, and optional
   identifier anonymization (enabled by default)
-- Password auditing tools
 - Application settings
 - Local settings and scan-history backup/restore, with a content summary before
   restoring; backups contain observed SSIDs, BSSIDs, and any custom wordlist path
@@ -138,31 +166,41 @@ application never collects or stores administrator credentials.
 | `wifisec/ui/` | Main window, navigation, workers, theme, and feature pages |
 | `wifisec/core/` | Scanning, assessment, capture, password auditing, and tool integration |
 | `wifisec/services/` | Settings, update, and administrative services |
-| `data/settings.json` | Default application settings |
-| `data/scan_history.json` | Local scan snapshots used by the Scan Journal |
-| `reports/` | Locally generated reports; exported reports are not removed when scan history is cleared |
-| `tools/` | Bundled supporting tools and resources |
+| `installer/` | Windows installer definition |
+| `packaging/` | Linux AppImage and Windows packaging resources |
+| `.github/workflows/` | Continuous integration and tagged release builds |
 | `tests/` | Automated tests |
 | `pyproject.toml` | Package metadata, dependencies, and command configuration |
+| `data/`, `reports/`, `tools/` | Created locally at runtime for settings, scan history, generated reports, and supporting tools; not stored in the repository |
 
 ## Development checks
 
-Run the test suite and lint checks with:
+Run the test suite, lint checks, and a compile check with:
 
 ```bash
 uv run pytest
 uv run ruff check .
+uv run python -m compileall -q wifisec main.py
 ```
+
+On a headless Linux system, install the Qt runtime libraries (`libegl1` and
+`libgl1` on Debian/Ubuntu) and run the tests with
+`QT_QPA_PLATFORM=offscreen`, as the CI workflow does.
 
 The tagged Windows release workflow also launches the packaged executable in an
 offscreen smoke-test mode and switches through its core screens without running
 startup updates or first-run dialogs.
+
+## Licence
+
+Wi-Fi Security Suite is free software licensed under the
+[GNU General Public License v3.0](LICENCE).
 
 ## Contact
 
 For bug reports, improvements, or suggestions:
 
 - Email: <misheentrixie@trixiemisheen.site>
-- WhatsApp: <http://wa.me/+254791915925>
+- WhatsApp: <https://wa.me/254791915925>
 - Instagram: <https://instagram.com/trixiemisheen>
 - Telegram: <https://t.me/Trixie_Misheen>
