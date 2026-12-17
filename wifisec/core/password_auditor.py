@@ -8,7 +8,6 @@ def get_wifi_profiles() -> list[dict]:
     try:
         output = subprocess.check_output(
             ["netsh", "wlan", "show", "profiles"],
-            shell=True,
             stderr=subprocess.STDOUT,
             timeout=10,
         ).decode("utf-8", errors="replace")
@@ -31,13 +30,26 @@ def get_wifi_profiles() -> list[dict]:
 
 def get_wifi_password(profile_name: str) -> str | None:
     try:
+        # Pass the profile name as a single argv entry, never through a
+        # shell: profile names come from saved networks and may contain
+        # quotes or shell metacharacters.
         output = subprocess.check_output(
-            f'netsh wlan show profile name="{profile_name}" key=clear',
-            shell=True,
+            [
+                "netsh",
+                "wlan",
+                "show",
+                "profile",
+                f"name={profile_name}",
+                "key=clear",
+            ],
             stderr=subprocess.STDOUT,
             timeout=10,
         ).decode("utf-8", errors="replace")
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+    except (
+        subprocess.CalledProcessError,
+        FileNotFoundError,
+        subprocess.TimeoutExpired,
+    ):
         return None
 
     match = re.search(r"Key Content\s*:\s*(.+?)\r?\n", output, re.IGNORECASE)

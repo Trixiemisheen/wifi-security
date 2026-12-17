@@ -35,7 +35,9 @@ line-length = 100
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+# S602/S605 ban shell=True subprocess calls, which would let a crafted
+# Wi-Fi profile name inject shell commands.
+select = ["E", "F", "I", "UP", "B", "S602", "S605"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
