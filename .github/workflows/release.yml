@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes libegl1 libgl1
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - run: uv sync --extra dev --locked
@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -109,7 +109,7 @@ jobs:
             -DestinationPath "$assetDir/WiFiSecuritySuite-$version-windows-x64.zip"
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: windows-distribution
           path: release-assets/*
@@ -122,7 +122,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -143,7 +143,7 @@ jobs:
             libxcb-xkb1 \
             libxkbcommon-x11-0
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
 
@@ -180,7 +180,7 @@ jobs:
           mkdir -p release-assets
           mv "WiFiSecuritySuite-${version}-x86_64.AppImage" release-assets/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: linux-appimage
           path: release-assets/*
@@ -189,12 +189,12 @@ jobs:
     needs: [build-windows, build-linux-appimage]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: windows-distribution
           path: release-assets
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: linux-appimage
           path: release-assets
@@ -205,7 +205,7 @@ jobs:
           sha256sum WiFiSecuritySuite-* > SHA256SUMS.txt
 
       - name: Upload combined distribution artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: WiFiSecuritySuite-${{ env.BUILD_VERSION }}-release-assets
           path: release-assets/*
