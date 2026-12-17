@@ -17,29 +17,28 @@ identifiers anonymized in exports by default.
 A light "Daylight" theme is available in Settings alongside the dark
 themes.
 
-## What's new in v4.2.3
+## What's new in v4.3.0
 
-- **Possible rogue access point warning:** the Scan Journal now flags a
-  familiar network name appearing on an access point (BSSID) that has never
-  been seen before, and calls it out when its security is weaker than the
-  known access point. It is a prompt to review before joining, not proof of
-  an attack; new mesh nodes can trigger it too.
-- **Guest Wi-Fi QR codes:** from the Password Viewer, show or save a QR code
-  guests can scan to join a saved network instead of typing the password.
-- **Device vendors:** the Local Device Inventory now shows the registered
-  vendor for each MAC address (looked up offline), and labels randomised
-  MAC addresses as such.
-- **Interface polish:** a new light Daylight theme (with friendlier theme
-  names), signal bars and colour-coded security in the Scanner, colour-coded
-  changes in the Scan Journal, consistent page subtitles, clearer empty
-  states, and a dashboard layout fix so content no longer clips at the edge.
-- **Security fix:** saved-profile password lookup no longer runs through a
-  shell, so a crafted profile name cannot inject shell commands. A lint rule
-  now prevents shell subprocess calls from returning.
+- **Sectioned Settings:** Appearance, Scanning, Privacy & safety, Updates,
+  Privacy & local data, and Developer — with new options to follow the system
+  theme, set the font size and start page, anonymise exports by default, and
+  ask before revealing saved Wi-Fi passwords.
+- **Developer mode:** an optional Settings toggle revealing verbose logging
+  with an in-app log viewer, a demo-data mode that shows fictional networks
+  for screenshots and demos, a copy-diagnostics button, and shortcuts to the
+  data folder and onboarding reset.
+- **New-device alerts:** the Local Device Inventory remembers devices it has
+  seen (locally only) and warns when a never-seen device appears on your
+  network, naming it and its vendor.
+- **Disconnect-burst alerts:** while the app runs, repeated disconnects
+  (3 or more in 10 minutes) trigger an alert. That pattern is consistent
+  with a deauthentication attack, but also with a rebooting router or weak
+  signal, so the alert wording stays cautious. Both alerts can be turned
+  off in Settings.
 
-The previous release, v4.2.2, added the dashboard Wi-Fi health snapshot, a
-refreshed interface with a new app icon and drawn navigation icons, and a
-Linux AppImage packaging fix.
+The previous release, v4.2.3, added a possible rogue access point warning,
+guest Wi-Fi QR codes, device vendor identification, an interface polish
+pass, and a security fix for saved-profile password lookup.
 
 ## Supported platforms
 
