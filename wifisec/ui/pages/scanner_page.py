@@ -88,7 +88,9 @@ class ScannerPage(QWidget):
         txt_btn.clicked.connect(self.export_txt)
         report_actions.addWidget(txt_btn)
         self.anonymize_report_cb = QCheckBox("Anonymize TXT report")
-        self.anonymize_report_cb.setChecked(True)
+        anonymize_default = settings_service.load_settings().get(
+            "anonymize_exports_default", True)
+        self.anonymize_report_cb.setChecked(bool(anonymize_default))
         self.anonymize_report_cb.setToolTip(
             "Replace network names and BSSIDs in the TXT report before sharing.")
         report_actions.addWidget(self.anonymize_report_cb)
@@ -120,6 +122,16 @@ class ScannerPage(QWidget):
             self.iface_box.setCurrentIndex(0)
 
     def start_scan(self):
+        current = settings_service.load_settings()
+        if current.get("developer_mode") and current.get("demo_data"):
+            from wifisec.core.demo_data import DEMO_NETWORKS
+            from wifisec.services import devlog
+
+            devlog.log("Demo data scan (fictional networks)")
+            self.status_label.setText(
+                "Demo data mode: showing fictional networks, not a real scan.")
+            self.populate([dict(network) for network in DEMO_NETWORKS])
+            return
         if self.worker and self.worker.isRunning():
             return
         iface = self.iface_box.currentText() or None

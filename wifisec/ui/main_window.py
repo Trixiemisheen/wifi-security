@@ -141,6 +141,14 @@ class MainWindow(QMainWindow):
 
         self.sidebar.currentRowChanged.connect(self._select_page)
         self.sidebar.setCurrentRow(0)
+        start_page = self._settings.get("start_page", "Dashboard")
+        if start_page and start_page != "Dashboard":
+            self._select_page_named(start_page)
+        from wifisec.services import devlog
+
+        devlog.set_enabled(
+            bool(self._settings.get("developer_mode"))
+            and bool(self._settings.get("verbose_logging")))
 
         self.apply_theme()
         if not smoke_test:
@@ -181,7 +189,7 @@ class MainWindow(QMainWindow):
 
     def apply_theme(self):
         s = settings_service.load_settings()
-        self.setStyleSheet(build_qss(s["theme"], s["density"]))
+        self.setStyleSheet(build_qss(s["theme"], s["density"], s.get("font_size", 13)))
 
     def _start_update_check(self):
         if not self._settings.get("update_on_startup", True):

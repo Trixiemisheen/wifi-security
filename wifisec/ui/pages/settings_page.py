@@ -1,9 +1,12 @@
 """Settings page."""
 import os
+import platform
+import sys
 from datetime import datetime
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QFileDialog,
@@ -13,14 +16,17 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMessageBox,
+    QPlainTextEdit,
     QPushButton,
+    QScrollArea,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from wifisec.core import scanner
 from wifisec.core.config import DATA_DIR, REPORTS_DIR, TOOL_VERSION
-from wifisec.services import scan_history
+from wifisec.services import devlog, scan_history
 from wifisec.services import settings as settings_service
 from wifisec.services.local_backup import (
     LocalBackupError,
@@ -46,17 +52,49 @@ class SettingsPage(QWidget):
         super().__init__(parent)
         self.worker = None
         self._window = parent
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.NoFrame)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        scroll.setWidget(content)
+        outer.addWidget(scroll)
 
         title = QLabel(f"Settings — v{TOOL_VERSION}")
         title.setObjectName("page_title")
         layout.addWidget(title)
-        subtitle = QLabel("Theme, updates, privacy, and local data.")
+        subtitle = QLabel("Appearance, scanning, privacy, updates, and developer tools.")
         subtitle.setObjectName("page_subtitle")
         subtitle.setWordWrap(True)
         layout.addWidget(subtitle)
 
-        form = QFormLayout()
+        # Appearance
+        appearance = QGroupBox("Appearance")
+        form = QFormLayout(appearance)
+        self.theme_box = QComboBox()
+        for key in ("system", *THEMES):
+            self.theme_box.addItem(THEME_LABELS.get(key, key), key)
+        form.addRow("Theme:", self.theme_box)
+        self.density_box = QComboBox()
+        self.density_box.addItems(["comfortable", "compact"])
+        form.addRow("Density:", self.density_box)
+        self.font_size_box = QSpinBox()
+        self.font_size_box.setRange(11, 17)
+        self.font_size_box.setSuffix(" px")
+        form.addRow("Font size:", self.font_size_box)
+        self.start_page_box = QComboBox()
+        self.start_page_box.addItems([
+            "Dashboard", "Scanner", "Scan Journal", "Local Device Inventory",
+            "Password Viewer", "Settings",
+        ])
+        form.addRow("Start page:", self.start_page_box)
+        layout.addWidget(appearance)
+
+        # Scanning
+        scanning = QGroupBox("Scanning")
+        form = QFormLayout(scanning)
         self.default_interface_box = QComboBox()
         interface_row = QHBoxLayout()
         interface_row.addWidget(self.default_interface_box)
@@ -64,45 +102,55 @@ class SettingsPage(QWidget):
         refresh_interfaces_btn.clicked.connect(self.refresh_interfaces)
         interface_row.addWidget(refresh_interfaces_btn)
         form.addRow("Default Wi-Fi interface:", interface_row)
-        self.theme_box = QComboBox()
-        for key in THEMES:
-            self.theme_box.addItem(THEME_LABELS.get(key, key), key)
-        form.addRow("Theme:", self.theme_box)
-        self.density_box = QComboBox()
-        self.density_box.addItems(["comfortable", "compact"])
-        form.addRow("Density:", self.density_box)
+        layout.addWidget(scanning)
+
+        # Privacy & safety
+        privacy = QGroupBox("Privacy && safety")
+        privacy_form = QFormLayout(privacy)
+        self.anonymize_cb = QCheckBox(
+            "Anonymise exports by default (remove network names and BSSIDs)")
+        privacy_form.addRow(self.anonymize_cb)
+        self.confirm_reveal_cb = QCheckBox(
+            "Ask before revealing saved Wi-Fi passwords")
+        privacy_form.addRow(self.confirm_reveal_cb)
+        layout.addWidget(privacy)
+
+        # Updates
+        updates = QGroupBox("Updates")
+        updates_layout = QVBoxLayout(updates)
         self.updates_cb = QCheckBox(
             "Download and apply updates automatically on startup")
-        form.addRow(self.updates_cb)
-        layout.addLayout(form)
+        updates_layout.addWidget(self.updates_cb)
+        update_btn = QPushButton("Check for and install updates now")
+        update_btn.clicked.connect(self.check_updates)
+        updates_layout.addWidget(update_btn)
+        layout.addWidget(updates)
 
         save_btn = QPushButton("Save settings")
+        save_btn.setProperty("variant", "primary")
         save_btn.clicked.connect(self.save)
         layout.addWidget(save_btn)
 
-        update_btn = QPushButton("Check for and install updates now")
-        update_btn.clicked.connect(self.check_updates)
-        layout.addWidget(update_btn)
-
-        privacy_box = QGroupBox("Privacy & local data")
+        # Privacy & local data (existing actions, shorter explanation)
+        privacy_box = QGroupBox("Privacy && local data")
         privacy_layout = QVBoxLayout(privacy_box)
         privacy_note = QLabel(
-            "The app stores scan history and reports on this device; it does not "
-            "upload those files or scan data. If this project folder is synced by "
-            "another service, that service may copy them. Git checkouts use their "
-            "configured remote; packaged Windows builds check GitHub Releases and "
-            "can download a verified update. Update checks do not send scan history. "
-            "Backups include settings and scan history, including observed SSIDs, "
-            "BSSIDs, and any custom wordlist path, and are saved only to a location "
-            "you choose. Disable startup updates above to avoid the automatic check.")
+            "Scan history and reports stay on this device; nothing is "
+            "uploaded. Backups include settings and scan history, so keep "
+            "them private.")
         privacy_note.setWordWrap(True)
+        privacy_note.setToolTip(
+            "If this project folder is synced by another service, that "
+            "service may copy local files. Packaged Windows builds check "
+            "GitHub Releases for verified updates; update checks do not "
+            "send scan history. Backups include observed SSIDs, BSSIDs, "
+            "and any custom wordlist path.")
         privacy_layout.addWidget(privacy_note)
         privacy_paths = QLabel(
             f"Local data: {DATA_DIR}\nReports: {REPORTS_DIR}\n"
             "Clearing scan history does not delete reports already exported.")
         privacy_paths.setWordWrap(True)
         privacy_layout.addWidget(privacy_paths)
-
         privacy_buttons = QGridLayout()
         clean_export_btn = QPushButton("Export clean report")
         clean_export_btn.setToolTip(
@@ -128,9 +176,106 @@ class SettingsPage(QWidget):
         privacy_layout.addLayout(backup_buttons)
         layout.addWidget(privacy_box)
 
+        # Developer mode
+        developer = QGroupBox("Developer")
+        developer_layout = QVBoxLayout(developer)
+        self.developer_cb = QCheckBox(
+            "Developer mode (diagnostics, demo data, and log viewer)")
+        self.developer_cb.toggled.connect(self._developer_toggled)
+        developer_layout.addWidget(self.developer_cb)
+        self.developer_panel = QWidget()
+        panel_layout = QVBoxLayout(self.developer_panel)
+        panel_layout.setContentsMargins(0, 0, 0, 0)
+        self.verbose_cb = QCheckBox("Verbose logging")
+        panel_layout.addWidget(self.verbose_cb)
+        self.demo_cb = QCheckBox(
+            "Demo data mode (Scanner shows fictional networks)")
+        panel_layout.addWidget(self.demo_cb)
+        dev_buttons = QHBoxLayout()
+        diagnostics_btn = QPushButton("Copy diagnostics")
+        diagnostics_btn.clicked.connect(self.copy_diagnostics)
+        dev_buttons.addWidget(diagnostics_btn)
+        open_data_btn = QPushButton("Open data folder")
+        open_data_btn.clicked.connect(lambda: self._open_folder(DATA_DIR))
+        dev_buttons.addWidget(open_data_btn)
+        reset_onboarding_btn = QPushButton("Reset onboarding")
+        reset_onboarding_btn.clicked.connect(self.reset_onboarding)
+        dev_buttons.addWidget(reset_onboarding_btn)
+        dev_buttons.addStretch()
+        panel_layout.addLayout(dev_buttons)
+        panel_layout.addWidget(QLabel("Developer log (this session only):"))
+        self.log_view = QPlainTextEdit()
+        self.log_view.setReadOnly(True)
+        self.log_view.setMaximumHeight(160)
+        panel_layout.addWidget(self.log_view)
+        log_buttons = QHBoxLayout()
+        refresh_log_btn = QPushButton("Refresh log")
+        refresh_log_btn.clicked.connect(self.refresh_log)
+        log_buttons.addWidget(refresh_log_btn)
+        clear_log_btn = QPushButton("Clear log")
+        clear_log_btn.clicked.connect(self.clear_log)
+        log_buttons.addWidget(clear_log_btn)
+        log_buttons.addStretch()
+        panel_layout.addLayout(log_buttons)
+        developer_layout.addWidget(self.developer_panel)
+        layout.addWidget(developer)
+
         layout.addStretch()
         self.refresh_interfaces()
         self.load()
+
+    def _developer_toggled(self, enabled):
+        self.developer_panel.setVisible(bool(enabled))
+        if enabled:
+            self.refresh_log()
+
+    def refresh_log(self):
+        self.log_view.setPlainText(
+            "\n".join(devlog.entries()) or "No developer log entries yet.")
+
+    def clear_log(self):
+        devlog.clear()
+        self.refresh_log()
+
+    def copy_diagnostics(self):
+        try:
+            from PySide6 import __version__ as pyside_version
+        except Exception:  # pragma: no cover
+            pyside_version = "unknown"
+        text = "\n".join([
+            f"Wi-Fi Security Suite {TOOL_VERSION}",
+            f"OS: {platform.platform()}",
+            f"Python: {sys.version.split()[0]}",
+            f"PySide6: {pyside_version}",
+            f"Data dir: {DATA_DIR}",
+            f"Reports dir: {REPORTS_DIR}",
+            f"Developer mode: {self.developer_cb.isChecked()}",
+            f"Demo data: {self.demo_cb.isChecked()}",
+        ])
+        QApplication.clipboard().setText(text)
+        QMessageBox.information(
+            self, "Diagnostics copied",
+            "Diagnostics were copied to the clipboard. They contain no "
+            "network names, addresses, or credentials.")
+
+    def _open_folder(self, path):
+        os.makedirs(path, exist_ok=True)
+        if sys.platform.startswith("win"):
+            os.startfile(path)  # noqa: S606
+        elif sys.platform == "darwin":
+            import subprocess
+
+            subprocess.Popen(["open", path])
+        else:
+            import subprocess
+
+            subprocess.Popen(["xdg-open", path])
+
+    def reset_onboarding(self):
+        settings_service.save_settings({"onboarding_complete": False})
+        QMessageBox.information(
+            self, "Onboarding reset",
+            "The first-run guide will show again next time the app starts.")
 
     def refresh_interfaces(self):
         selected = self.default_interface_box.currentData()
@@ -155,7 +300,17 @@ class SettingsPage(QWidget):
         self.theme_box.setCurrentIndex(
             max(self.theme_box.findData(s["theme"]), 0))
         self.density_box.setCurrentText(s["density"])
+        self.font_size_box.setValue(int(s.get("font_size", 13)))
+        start_index = self.start_page_box.findText(s.get("start_page", "Dashboard"))
+        self.start_page_box.setCurrentIndex(max(start_index, 0))
+        self.anonymize_cb.setChecked(bool(s.get("anonymize_exports_default", True)))
+        self.confirm_reveal_cb.setChecked(
+            bool(s.get("confirm_password_reveal", True)))
         self.updates_cb.setChecked(s["update_on_startup"])
+        self.developer_cb.setChecked(bool(s.get("developer_mode", False)))
+        self.verbose_cb.setChecked(bool(s.get("verbose_logging", False)))
+        self.demo_cb.setChecked(bool(s.get("demo_data", False)))
+        self._developer_toggled(self.developer_cb.isChecked())
 
     def save(self):
         previous_default = settings_service.load_settings()["default_interface"]
@@ -163,9 +318,19 @@ class SettingsPage(QWidget):
         settings_service.save_settings({
             "theme": self.theme_box.currentData() or "dev_cyan",
             "density": self.density_box.currentText(),
+            "font_size": self.font_size_box.value(),
+            "start_page": self.start_page_box.currentText(),
+            "anonymize_exports_default": self.anonymize_cb.isChecked(),
+            "confirm_password_reveal": self.confirm_reveal_cb.isChecked(),
+            "developer_mode": self.developer_cb.isChecked(),
+            "verbose_logging": self.verbose_cb.isChecked(),
+            "demo_data": self.demo_cb.isChecked(),
             "update_on_startup": self.updates_cb.isChecked(),
             "default_interface": default_interface,
         })
+        devlog.set_enabled(
+            self.developer_cb.isChecked() and self.verbose_cb.isChecked())
+        devlog.log("Settings saved")
         if default_interface != previous_default:
             self.default_interface_changed.emit(default_interface)
         if self._window and hasattr(self._window, "apply_theme"):

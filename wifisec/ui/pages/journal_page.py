@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from wifisec.services import scan_history, scan_reminder
+from wifisec.services import settings as settings_service
 from wifisec.services.security_passport import build_security_passport
 from wifisec.ui.presentation import event_colour
 
@@ -60,7 +61,9 @@ class ScanJournalPage(QWidget):
         passport_button = QPushButton("Export Security Passport")
         passport_button.clicked.connect(self.export_passport)
         self.anonymize_passport_cb = QCheckBox("Anonymize report")
-        self.anonymize_passport_cb.setChecked(True)
+        anonymize_default = settings_service.load_settings().get(
+            "anonymize_exports_default", True)
+        self.anonymize_passport_cb.setChecked(bool(anonymize_default))
         self.anonymize_passport_cb.setToolTip(
             "Replace network names and BSSIDs in the passport.")
         for index, widget in enumerate((

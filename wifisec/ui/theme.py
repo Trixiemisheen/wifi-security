@@ -54,6 +54,7 @@ THEMES = {
 PADDING = {"comfortable": "10px", "compact": "6px"}
 
 THEME_LABELS = {
+    "system": "Follow system",
     "dev_cyan": "Dev Cyan (dark)",
     "daylight": "Daylight (light)",
     "hacker_red": "Crimson (dark)",
@@ -61,14 +62,34 @@ THEME_LABELS = {
 }
 
 
-def build_qss(theme_name="dev_cyan", density="comfortable"):
-    t = THEMES.get(theme_name, THEMES["dev_cyan"])
+def resolve_theme(theme_name):
+    """Map the 'system' choice to a concrete theme using the OS palette."""
+    if theme_name != "system":
+        return theme_name if theme_name in THEMES else "dev_cyan"
+    try:
+        from PySide6.QtGui import QGuiApplication, QPalette
+
+        app = QGuiApplication.instance()
+        if app is not None:
+            window = app.palette().color(QPalette.Window)
+            return "daylight" if window.lightness() > 128 else "dev_cyan"
+    except Exception:  # pragma: no cover - palette unavailable
+        pass
+    return "dev_cyan"
+
+
+def build_qss(theme_name="dev_cyan", density="comfortable", font_size=13):
+    t = THEMES[resolve_theme(theme_name)]
     p = PADDING.get(density, PADDING["comfortable"])
+    try:
+        font_size = max(11, min(17, int(font_size)))
+    except (TypeError, ValueError):
+        font_size = 13
     return f"""
     QWidget {{
         background: {t['bg']};
         color: {t['text']};
-        font-size: 13px;
+        font-size: {font_size}px;
         selection-background-color: {t['accent']};
         selection-color: {t['bg']};
     }}

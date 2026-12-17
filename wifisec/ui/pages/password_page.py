@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from wifisec.core.password_auditor import export_to_csv
 from wifisec.core.wifi_qr import wifi_qr_png
+from wifisec.services import settings as settings_service
 from wifisec.services.admin_check import privilege_warning
 from wifisec.ui.workers import PasswordWorker
 
@@ -74,6 +75,18 @@ class PasswordPage(QWidget):
         self.profiles = []
 
     def load(self, reveal=False):
+        if reveal and settings_service.load_settings().get(
+                "confirm_password_reveal", True):
+            answer = QMessageBox.question(
+                self,
+                "Reveal saved passwords?",
+                "Saved Wi-Fi passwords will be shown on screen. Make sure "
+                "nobody is watching, and clear them when you are done.",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                return
         if self.worker and self.worker.isRunning():
             return
         self.load_btn.setEnabled(False)
