@@ -14,14 +14,8 @@ identifiers anonymized in exports by default.
 > **Authorized use only:** use Wi-Fi Security Suite only with networks and
 > devices you own or are explicitly authorized to assess.
 
-![Dashboard](docs/screenshots/dashboard.png)
-
-| Scanner | Scan Journal |
-| --- | --- |
-| ![Scanner with sample data](docs/screenshots/scanner.png) | ![Scan Journal possible rogue access point warning](docs/screenshots/scan-journal.png) |
-
-Screenshots use fictional sample data. A light "Daylight" theme is also
-available in Settings.
+A light "Daylight" theme is available in Settings alongside the dark
+themes.
 
 ## What's new in v4.2.3
 
