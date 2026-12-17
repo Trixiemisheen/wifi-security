@@ -218,7 +218,7 @@ Wi-Fi Security Suite is free software licensed under the
 
 For bug reports, improvements, or suggestions:
 
-- Email: <misheentrixie@trixiemisheen.site>
+- Email: <misheentrixie@gmail.com>
 - WhatsApp: <https://wa.me/254791915925>
 - Instagram: <https://instagram.com/trixiemisheen>
 - Telegram: <https://t.me/Trixie_Misheen>
