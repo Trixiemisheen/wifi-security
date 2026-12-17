@@ -36,8 +36,9 @@ class DeviceInventoryPage(QWidget):
             "Read the local cache to view recently observed devices.")
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
-        self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["IP address", "MAC address", "Interface", "State"])
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(
+            ["IP address", "MAC address", "Vendor", "Interface", "State"])
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setAlternatingRowColors(True)
@@ -57,8 +58,8 @@ class DeviceInventoryPage(QWidget):
     def show_results(self, rows):
         self.table.setRowCount(len(rows))
         for row, device in enumerate(rows):
-            for column, key in enumerate(("ip", "mac", "interface", "state")):
-                self.table.setItem(row, column, QTableWidgetItem(device[key]))
+            for column, key in enumerate(("ip", "mac", "vendor", "interface", "state")):
+                self.table.setItem(row, column, QTableWidgetItem(device.get(key, "")))
         self.table.resizeColumnsToContents()
         self.status_label.setText(
             f"Found {len(rows)} usable neighbor-cache entr"

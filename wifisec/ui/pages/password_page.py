@@ -1,5 +1,8 @@
 """Password viewer page."""
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
+    QDialog,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -12,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from wifisec.core.password_auditor import export_to_csv
+from wifisec.core.wifi_qr import wifi_qr_png
 from wifisec.services.admin_check import privilege_warning
 from wifisec.ui.workers import PasswordWorker
 
@@ -41,9 +45,12 @@ class PasswordPage(QWidget):
         self.reveal_btn.clicked.connect(lambda: self.load(reveal=True))
         self.export_btn = QPushButton("Export CSV")
         self.export_btn.clicked.connect(self.export)
+        self.qr_btn = QPushButton("Show guest QR code")
+        self.qr_btn.clicked.connect(self.show_qr)
         top.addWidget(self.load_btn)
         top.addWidget(self.reveal_btn)
         top.addWidget(self.export_btn)
+        top.addWidget(self.qr_btn)
         top.addStretch()
         layout.addLayout(top)
 
@@ -86,3 +93,55 @@ class PasswordPage(QWidget):
         path, _ = QFileDialog.getSaveFileName(self, "Save CSV", "wifi_profiles.csv")
         if path:
             export_to_csv(self.profiles, path)
+
+
+    def show_qr(self):
+        row = self.table.currentRow()
+        if row < 0 or row >= len(self.profiles):
+            QMessageBox.information(
+                self, "Guest QR code",
+                "Load profiles, then select a network first.")
+            return
+        profile = self.profiles[row]
+        password = profile.get("password")
+        if not password or password == "***":
+            QMessageBox.information(
+                self, "Guest QR code",
+                "Use 'Load with passwords' first so the QR code can "
+                "include the network password.")
+            return
+        try:
+            png = wifi_qr_png(profile["name"], password)
+        except Exception as error:  # QR generation should not crash the page
+            QMessageBox.warning(self, "Guest QR code", str(error))
+            return
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle(f"Guest QR code - {profile['name']}")
+        layout = QVBoxLayout(dialog)
+        note = QLabel(
+            f"Guests can scan this code to join '{profile['name']}'. "
+            "Treat it like the password itself.")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        image = QLabel()
+        pixmap = QPixmap()
+        pixmap.loadFromData(png, "PNG")
+        image.setPixmap(pixmap)
+        image.setAlignment(Qt.AlignCenter)
+        layout.addWidget(image)
+        save_btn = QPushButton("Save QR code as PNG")
+        save_btn.clicked.connect(lambda: self._save_qr(dialog, profile, png))
+        layout.addWidget(save_btn)
+        dialog.exec()
+
+    def _save_qr(self, dialog, profile, png):
+        safe_name = "".join(
+            char if char.isalnum() or char in "-_" else "_"
+            for char in profile["name"]
+        ) or "wifi"
+        path, _ = QFileDialog.getSaveFileName(
+            dialog, "Save QR code", f"{safe_name}-qr.png", "PNG images (*.png)")
+        if path:
+            with open(path, "wb") as qr_file:
+                qr_file.write(png)

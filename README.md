@@ -14,19 +14,25 @@ identifiers anonymized in exports by default.
 > **Authorized use only:** use Wi-Fi Security Suite only with networks and
 > devices you own or are explicitly authorized to assess.
 
-## What's new in v4.2.2
+## What's new in v4.2.3
 
-- **Wi-Fi health snapshot** on the dashboard: current link details, nearby
-  access-point and security observations, gateway status, channel guidance,
-  and follow-up links, refreshed in the background.
-- **Refreshed interface:** improved layout, branding, and widget arrangement
-  across the dashboard, scanner, journal, diagnostics, and other pages, with
-  better responsiveness and text wrapping at smaller window sizes.
-- **New app icon and navigation icons:** a dedicated WiFiSec Suite icon now
-  ships with the Windows installer and executables and appears in the app
-  window, and the sidebar uses drawn icons instead of letter badges.
-- **Linux packaging fix:** the AppImage now includes the runtime dependencies
-  it needs, and its smoke test runs against the correct command path.
+- **Possible rogue access point warning:** the Scan Journal now flags a
+  familiar network name appearing on an access point (BSSID) that has never
+  been seen before, and calls it out when its security is weaker than the
+  known access point. It is a prompt to review before joining, not proof of
+  an attack; new mesh nodes can trigger it too.
+- **Guest Wi-Fi QR codes:** from the Password Viewer, show or save a QR code
+  guests can scan to join a saved network instead of typing the password.
+- **Device vendors:** the Local Device Inventory now shows the registered
+  vendor for each MAC address (looked up offline), and labels randomised
+  MAC addresses as such.
+- **Security fix:** saved-profile password lookup no longer runs through a
+  shell, so a crafted profile name cannot inject shell commands. A lint rule
+  now prevents shell subprocess calls from returning.
+
+The previous release, v4.2.2, added the dashboard Wi-Fi health snapshot, a
+refreshed interface with a new app icon and drawn navigation icons, and a
+Linux AppImage packaging fix.
 
 ## Supported platforms
 
@@ -102,13 +108,15 @@ The desktop interface includes:
 - Read-only adapter capability inspection for driver-reported Wi-Fi standards,
   bands, security modes, and interface modes
 - Standalone passive channel-congestion analysis of nearby scan results
-- Read-only local device inventory from the OS neighbor cache (no active host probes)
+- Read-only local device inventory from the OS neighbor cache (no active host probes),
+  with offline MAC vendor lookup
 - Built-in bounded local throughput test between two paired WiFi Security Suite
   devices; no `iperf3` installation or internet service required
 - Live signal monitor for the selected current Wi-Fi connection
-- Saved-profile and password auditing
+- Saved-profile and password auditing, with guest Wi-Fi QR codes
 - Network assessment
-- Local scan journal with BSSID-based comparisons between consecutive scans
+- Local scan journal with BSSID-based comparisons between consecutive scans,
+  including possible rogue access point warnings
 - Per-BSSID signal history sparklines across recent scans
 - Optional local reminder for a future scan; due reminders are shown on next launch
 - Exportable Security Passport with an explained protocol score and prioritized

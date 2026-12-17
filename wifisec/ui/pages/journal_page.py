@@ -188,6 +188,7 @@ class ScanJournalPage(QWidget):
             "security_downgrade": "Possible security downgrade",
             "security_change": "Security mode changed",
             "channel_change": "Channel changed",
+            "possible_rogue_ap": "Possible rogue access point",
         }
         for event in events:
             network = event["network"]

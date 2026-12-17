@@ -140,13 +140,56 @@ def compare_snapshots(previous, current):
         if _bssid_key(network) is not None
     }
 
+    previous_by_essid = {}
+    for network in previous_by_bssid.values():
+        essid = str(network.get("ESSID") or "").strip()
+        if essid and essid != "<HIDDEN>":
+            previous_by_essid.setdefault(essid, []).append(network)
+
     for bssid, network in current_by_bssid.items():
         if bssid not in previous_by_bssid:
-            result["events"].append({
-                "kind": "new",
-                "network": network,
-                "details": f"First seen; security: {network.get('Encryption') or 'unknown'}",
-            })
+            essid = str(network.get("ESSID") or "").strip()
+            known = previous_by_essid.get(essid, []) if essid else []
+            if known:
+                # Same SSID on a BSSID never seen before: could be a new
+                # access point or mesh node, or an evil twin. Flag it for
+                # review, especially if its security is weaker.
+                known_bssids = ", ".join(
+                    str(item.get("BSSID") or "") for item in known
+                )
+                encryption = network.get("Encryption") or "unknown"
+                new_rank = _security_rank(encryption)
+                known_ranks = [
+                    rank
+                    for item in known
+                    if (rank := _security_rank(item.get("Encryption"))) is not None
+                ]
+                weaker = (
+                    new_rank is not None
+                    and known_ranks
+                    and new_rank < max(known_ranks)
+                )
+                details = (
+                    f"Same network name previously seen on {known_bssids}; "
+                    f"this access point is new, security: {encryption}"
+                )
+                if weaker:
+                    details += " (weaker than the known access point)"
+                details += ". Review before joining."
+                result["events"].append({
+                    "kind": "possible_rogue_ap",
+                    "network": network,
+                    "details": details,
+                })
+            else:
+                result["events"].append({
+                    "kind": "new",
+                    "network": network,
+                    "details": (
+                        "First seen; security: "
+                        f"{network.get('Encryption') or 'unknown'}"
+                    ),
+                })
 
     for bssid, network in previous_by_bssid.items():
         if bssid not in current_by_bssid:

@@ -5,6 +5,8 @@ import os
 import re
 import subprocess
 
+from wifisec.core.mac_vendor import vendor_for_mac
+
 IS_WINDOWS = os.name == "nt"
 WINDOWS_COMMAND_TIMEOUT = 30
 WINDOWS_NEIGHBOR_COMMAND = (
@@ -69,6 +71,7 @@ def _normalize_neighbor(address, mac, interface, state):
     return {
         "ip": str(parsed_address),
         "mac": mac,
+        "vendor": vendor_for_mac(mac) or "Unknown",
         "interface": str(interface or "Unknown").strip(),
         "state": state,
     }

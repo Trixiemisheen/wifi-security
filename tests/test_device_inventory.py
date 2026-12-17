@@ -41,6 +41,7 @@ def test_linux_inventory_reads_cached_neighbors_and_filters_invalid_entries(monk
     assert result == [{
         "ip": "192.168.1.20",
         "mac": "02:11:22:33:44:55",
+        "vendor": "Randomised MAC",
         "interface": "wlan0",
         "state": "REACHABLE",
     }]
@@ -67,6 +68,7 @@ def test_windows_inventory_uses_structured_neighbor_output(monkeypatch):
     assert device_inventory.list_local_neighbors() == [{
         "ip": "192.168.1.40",
         "mac": "02:11:22:33:44:77",
+        "vendor": "Randomised MAC",
         "interface": "Wi-Fi",
         "state": "Reachable",
     }]

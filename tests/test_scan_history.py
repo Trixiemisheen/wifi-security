@@ -188,3 +188,39 @@ def test_clear_history_removes_local_snapshots(tmp_path, monkeypatch):
     scan_history.clear_history()
 
     assert scan_history.load_history() == []
+
+
+def test_compare_snapshots_flags_possible_rogue_ap():
+    previous = {
+        "networks": [
+            _network("00:11:22:33:44:55", ssid="HomeNet", encryption="WPA3"),
+        ],
+    }
+    current = {
+        "networks": [
+            _network("00:11:22:33:44:55", ssid="HomeNet", encryption="WPA3"),
+            _network("AA:BB:CC:DD:EE:FF", ssid="HomeNet", encryption="OPEN"),
+        ],
+    }
+
+    result = scan_history.compare_snapshots(previous, current)
+
+    rogue = [e for e in result["events"] if e["kind"] == "possible_rogue_ap"]
+    assert len(rogue) == 1
+    assert rogue[0]["network"]["BSSID"] == "AA:BB:CC:DD:EE:FF"
+    assert "00:11:22:33:44:55" in rogue[0]["details"]
+    assert "weaker than the known access point" in rogue[0]["details"]
+
+
+def test_compare_snapshots_new_ssid_is_not_a_rogue_ap():
+    previous = {"networks": [_network("00:11:22:33:44:55", ssid="HomeNet")]}
+    current = {
+        "networks": [
+            _network("00:11:22:33:44:55", ssid="HomeNet"),
+            _network("AA:BB:CC:DD:EE:FF", ssid="CoffeeShop"),
+        ],
+    }
+
+    result = scan_history.compare_snapshots(previous, current)
+
+    assert [e["kind"] for e in result["events"]] == ["new"]
