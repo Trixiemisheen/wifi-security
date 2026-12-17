@@ -71,7 +71,7 @@ def test_failed_git_pull_includes_git_error(monkeypatch, tmp_path):
     )
 
 
-def _release(tag="v4.1.8"):
+def _release(tag="v4.2.2"):
     archive_name = f"WiFiSecuritySuite-{tag}-windows-x64.zip"
     return {
         "tag_name": tag,
@@ -98,9 +98,9 @@ def test_release_metadata_reads_latest_windows_package_from_checksum_manifest(
     monkeypatch,
 ):
     manifest = "\n".join((
-        "1" * 64 + "  WiFiSecuritySuite-v4.1.6-portable.exe",
-        "2" * 64 + "  WiFiSecuritySuite-v4.1.6-Setup.exe",
-        "3" * 64 + "  WiFiSecuritySuite-v4.1.6-windows-x64.zip",
+        "1" * 64 + "  WiFiSecuritySuite-v4.2.2-portable.exe",
+        "2" * 64 + "  WiFiSecuritySuite-v4.2.2-Setup.exe",
+        "3" * 64 + "  WiFiSecuritySuite-v4.2.2-windows-x64.zip",
     ))
     requests = []
 
@@ -114,18 +114,19 @@ def test_release_metadata_reads_latest_windows_package_from_checksum_manifest(
     tag, version, archive, checksums = updater._release_assets(release)
 
     assert requests == [(updater.LATEST_RELEASE_CHECKSUMS, 1024 * 1024)]
-    assert tag == "v4.1.6"
-    assert version == (4, 1, 6)
-    assert archive["name"] == "WiFiSecuritySuite-v4.1.6-windows-x64.zip"
+    assert tag == "v4.2.2"
+    assert version == (4, 2, 2)
+    assert archive["name"] == "WiFiSecuritySuite-v4.2.2-windows-x64.zip"
     assert checksums["name"] == "SHA256SUMS.txt"
 
 
 def test_frozen_windows_install_reports_release_update_available(monkeypatch):
     monkeypatch.delenv("WIFI_SUITE_SKIP_UPDATE_CHECK", raising=False)
     monkeypatch.setattr(updater, "_is_frozen_windows", lambda: True)
+    monkeypatch.setattr(updater, "TOOL_VERSION", "4.2.1")
     monkeypatch.setattr(updater, "_release_metadata", _release)
 
-    assert updater.check_for_updates() == "update-available:v4.1.8"
+    assert updater.check_for_updates() == "update-available:v4.2.2"
 
 
 def test_forced_frozen_windows_update_downloads_only_verified_release(monkeypatch):
@@ -134,17 +135,18 @@ def test_forced_frozen_windows_update_downloads_only_verified_release(monkeypatc
 
     def stage(tag, archive, checksums):
         calls.append((tag, archive["name"], checksums["name"]))
-        return "update-scheduled:v4.1.8"
+        return "update-scheduled:v4.2.2"
 
     monkeypatch.delenv("WIFI_SUITE_SKIP_UPDATE_CHECK", raising=False)
     monkeypatch.setattr(updater, "_is_frozen_windows", lambda: True)
+    monkeypatch.setattr(updater, "TOOL_VERSION", "4.2.1")
     monkeypatch.setattr(updater, "_release_metadata", lambda: release)
     monkeypatch.setattr(updater, "_download_and_schedule_update", stage)
 
-    assert updater.check_for_updates(force=True) == "update-scheduled:v4.1.8"
+    assert updater.check_for_updates(force=True) == "update-scheduled:v4.2.2"
     assert calls == [(
-        "v4.1.8",
-        "WiFiSecuritySuite-v4.1.8-windows-x64.zip",
+        "v4.2.2",
+        "WiFiSecuritySuite-v4.2.2-windows-x64.zip",
         "SHA256SUMS.txt",
     )]
 
@@ -152,7 +154,7 @@ def test_forced_frozen_windows_update_downloads_only_verified_release(monkeypatc
 def test_frozen_windows_install_is_up_to_date(monkeypatch):
     monkeypatch.delenv("WIFI_SUITE_SKIP_UPDATE_CHECK", raising=False)
     monkeypatch.setattr(updater, "_is_frozen_windows", lambda: True)
-    monkeypatch.setattr(updater, "_release_metadata", lambda: _release("v4.1.6"))
+    monkeypatch.setattr(updater, "_release_metadata", lambda: _release("v4.2.2"))
 
     assert updater.check_for_updates() == "up-to-date"
 
