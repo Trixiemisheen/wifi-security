@@ -22,6 +22,9 @@ identifiers anonymized in exports by default.
 - **Refreshed interface:** improved layout, branding, and widget arrangement
   across the dashboard, scanner, journal, diagnostics, and other pages, with
   better responsiveness and text wrapping at smaller window sizes.
+- **New app icon and navigation icons:** a dedicated WiFiSec Suite icon now
+  ships with the Windows installer and executables and appears in the app
+  window, and the sidebar uses drawn icons instead of letter badges.
 - **Linux packaging fix:** the AppImage now includes the runtime dependencies
   it needs, and its smoke test runs against the correct command path.
 
