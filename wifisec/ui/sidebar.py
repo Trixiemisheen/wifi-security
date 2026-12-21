@@ -214,6 +214,7 @@ class Sidebar(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("navigation_panel")
+        self.setAttribute(Qt.WA_StyledBackground, True)
         self.setMinimumWidth(72)
         self.setMaximumWidth(244)
         self._compact = False
@@ -240,6 +241,7 @@ class Sidebar(QWidget):
         brand_text.addWidget(brand_name)
         brand_text.addWidget(brand_tagline)
         brand_copy = QWidget()
+        brand_copy.setObjectName("brand_copy")
         brand_copy.setLayout(brand_text)
         self._brand_copy = brand_copy
         brand.addWidget(brand_copy, 1)

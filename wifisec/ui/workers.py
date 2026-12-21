@@ -3,12 +3,13 @@ import traceback
 
 from PySide6.QtCore import QThread, Signal
 
-from wifisec.core import scanner
+from wifisec.core import diagnostics, scanner
 from wifisec.core.adapter_capabilities import get_adapter_capabilities
 from wifisec.core.channel_analysis import analyze_channel_congestion
 from wifisec.core.device_inventory import DeviceInventoryError, list_local_neighbors
 from wifisec.core.diagnostics import run_connection_diagnostics
 from wifisec.core.password_auditor import get_wifi_password, get_wifi_profiles
+from wifisec.core.ping_monitor import PUBLIC_HOST, PingTracker, sample_ping
 from wifisec.core.signal_monitor import collect_signal_samples
 from wifisec.core.throughput_test import (
     run_local_throughput_client,
@@ -141,8 +142,53 @@ class DiagnosticsWorker(Worker):
 class HealthReportWorker(Worker):
     """Collects a local scan and builds a privacy-conscious health report."""
 
-    def __init__(self, interface):
-        super().__init__(collect_wifi_health_report, interface)
+    progress = Signal(int, int, int)
+
+    def __init__(self, interface, extended_seconds=0):
+        super().__init__(self._job, interface, extended_seconds)
+
+    def _job(self, interface, extended_seconds):
+        return collect_wifi_health_report(
+            interface, extended_seconds=extended_seconds,
+            cancel_check=self.cancel_check,
+            progress_callback=lambda done, total, scans: self.progress.emit(
+                int(done), int(total), int(scans)),
+        )
+
+
+class PingMonitorWorker(Worker):
+    """Samples gateway + public-host latency until cancelled."""
+
+    sample = Signal(object)
+
+    def __init__(self, interface=None, interval_seconds=1.0, parent=None):
+        super().__init__(self._job, interface, interval_seconds, parent=parent)
+
+    def _job(self, interface, interval_seconds):
+        import time
+
+        gateway = diagnostics.default_gateway(interface)
+        trackers = {
+            "gateway": PingTracker(gateway or "gateway unavailable"),
+            "public": PingTracker(PUBLIC_HOST),
+        }
+        while not self.cancel_check():
+            started = time.monotonic()
+            results = {}
+            results["gateway"] = trackers["gateway"].add(
+                sample_ping(gateway) if gateway else None)
+            if self.cancel_check():
+                break
+            results["public"] = trackers["public"].add(sample_ping(PUBLIC_HOST))
+            results["gateway_host"] = gateway
+            self.sample.emit(results)
+            remaining = interval_seconds - (time.monotonic() - started)
+            if remaining > 0:
+                # Sleep in slices so Stop feels instant.
+                deadline = time.monotonic() + remaining
+                while time.monotonic() < deadline and not self.cancel_check():
+                    time.sleep(min(0.05, deadline - time.monotonic()))
+        return trackers
 
 
 class HealthCheckWorker(Worker):

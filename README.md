@@ -17,6 +17,25 @@ identifiers anonymized in exports by default.
 A light "Daylight" theme is available in Settings alongside the dark
 themes.
 
+## Unreleased
+
+- **Live latency panel:** the Dashboard can ping your gateway and a public
+  host once a second, showing current/average/worst latency, jitter, packet
+  loss, and a small history graph.
+- **Actionable device inventory:** label devices, mark them trusted or not
+  recognised, track first/last seen, IP changes and online/offline history
+  locally, ping a selected device, copy its IP/MAC, and get guided to your
+  router admin page to block unknown devices. No spoofing "kick" tricks.
+- **Extended Survey health reports:** repeated passive scans over a
+  configurable period (60 seconds by default, cancellable) reporting channel
+  congestion over time, signal stability, roaming, security changes, and
+  gateway checks — with honest limits about spectrum analysis.
+- **Refreshed look:** deeper sidebar against a lighter content area, modern
+  font stack, and stronger accents across all themes.
+- **Windows tools:** the checked optional tools are now hashcat, etl2pcapng,
+  tshark (Wireshark), and Nmap. hcxpcapngtool remains an optional capture
+  converter when present.
+
 ## What's new in v4.3.1
 
 - **No more flashing console windows:** background system commands
@@ -120,8 +139,9 @@ The desktop interface includes:
 - Read-only adapter capability inspection for driver-reported Wi-Fi standards,
   bands, security modes, and interface modes
 - Standalone passive channel-congestion analysis of nearby scan results
-- Read-only local device inventory from the OS neighbor cache (no active host probes),
-  with offline MAC vendor lookup
+- Local device inventory from the OS neighbor cache with offline MAC vendor
+  lookup, labels, trust marks, sighting history, selected-device ping, and
+  router-admin blocking guidance
 - Built-in bounded local throughput test between two paired WiFi Security Suite
   devices; no `iperf3` installation or internet service required
 - Live signal monitor for the selected current Wi-Fi connection

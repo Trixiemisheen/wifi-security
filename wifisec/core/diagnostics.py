@@ -264,3 +264,20 @@ def run_connection_diagnostics(interface):
         "dns_check": _check_name_resolution(dns_servers),
         "issues": issues,
     }
+
+
+def default_gateway(interface=None):
+    """Return the default gateway for an interface, or None. Read-only."""
+    if not interface:
+        return None
+    try:
+        if IS_WINDOWS:
+            gateway, _dns = _windows_network_configuration(interface)
+        else:
+            gateway, _dns = _linux_network_configuration(interface)
+    except DiagnosticsError:
+        return None
+    try:
+        return str(ipaddress.ip_address(gateway)) if gateway else None
+    except ValueError:
+        return None

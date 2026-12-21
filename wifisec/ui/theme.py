@@ -2,52 +2,68 @@
 
 THEMES = {
     "dev_cyan": {
-        "accent": "#55e6c1",
-        "accent_hover": "#75f0d0",
-        "bg": "#10151b",
-        "panel": "#18212b",
-        "panel_alt": "#1e2a36",
-        "border": "#2b3947",
-        "text": "#edf4f7",
-        "muted": "#97a9b5",
-        "success": "#55e6c1",
-        "danger": "#ff8791",
+        "accent": "#2dd4bf",
+        "accent_hover": "#5eead4",
+        "bg": "#0e141b",
+        "panel": "#16202b",
+        "panel_alt": "#1d2a38",
+        "border": "#2a3a4a",
+        "text": "#eef6f8",
+        "muted": "#9db4c0",
+        "success": "#34d399",
+        "danger": "#fb7185",
+        "sidebar": "#081018",
+        "sidebar_alt": "#12242f",
+        "sidebar_text": "#e6f4f1",
+        "sidebar_muted": "#7fa3ad",
     },
     "hacker_red": {
-        "accent": "#ff6877",
-        "accent_hover": "#ff8994",
-        "bg": "#171316",
-        "panel": "#241d22",
-        "panel_alt": "#30252b",
-        "border": "#45353d",
-        "text": "#f4e9ec",
-        "muted": "#b6a2a9",
-        "success": "#75d9a7",
-        "danger": "#ff8994",
+        "accent": "#fb7185",
+        "accent_hover": "#fda4af",
+        "bg": "#171114",
+        "panel": "#22181d",
+        "panel_alt": "#2d2027",
+        "border": "#43303a",
+        "text": "#f7ecef",
+        "muted": "#c0a7b0",
+        "success": "#6ee7b7",
+        "danger": "#fda4af",
+        "sidebar": "#0f090c",
+        "sidebar_alt": "#2a171f",
+        "sidebar_text": "#fbeef1",
+        "sidebar_muted": "#a98a94",
     },
     "daylight": {
-        "accent": "#0b7a5c",
-        "accent_hover": "#0a6a50",
-        "bg": "#f2f6f8",
+        "accent": "#0f766e",
+        "accent_hover": "#115e59",
+        "bg": "#eef3f6",
         "panel": "#ffffff",
-        "panel_alt": "#e7eef2",
-        "border": "#c9d6de",
-        "text": "#16232b",
-        "muted": "#5a6d78",
-        "success": "#0b7a5c",
-        "danger": "#c23344",
+        "panel_alt": "#e2ecf1",
+        "border": "#c3d3dc",
+        "text": "#12242e",
+        "muted": "#526a76",
+        "success": "#047857",
+        "danger": "#be123c",
+        "sidebar": "#0f2a33",
+        "sidebar_alt": "#1b414d",
+        "sidebar_text": "#eef8f7",
+        "sidebar_muted": "#9fc0c6",
     },
     "neon_sunset": {
-        "accent": "#d69aff",
-        "accent_hover": "#e0b3ff",
-        "bg": "#15131b",
-        "panel": "#211d2b",
-        "panel_alt": "#2c2539",
-        "border": "#3e3450",
-        "text": "#f1eafa",
-        "muted": "#afa1c3",
-        "success": "#79d9b1",
-        "danger": "#ff91b5",
+        "accent": "#c084fc",
+        "accent_hover": "#d8b4fe",
+        "bg": "#14111c",
+        "panel": "#201a2e",
+        "panel_alt": "#2b223d",
+        "border": "#403354",
+        "text": "#f3edfb",
+        "muted": "#b7a8cc",
+        "success": "#6ee7b7",
+        "danger": "#f9a8d4",
+        "sidebar": "#0b0813",
+        "sidebar_alt": "#241738",
+        "sidebar_text": "#f5efff",
+        "sidebar_muted": "#a892c4",
     },
 }
 
@@ -89,10 +105,13 @@ def build_qss(theme_name="dev_cyan", density="comfortable", font_size=13):
     QWidget {{
         background: {t['bg']};
         color: {t['text']};
+        font-family: "Segoe UI Variable Text", "Segoe UI", Inter, Roboto,
+            "Helvetica Neue", Arial, sans-serif;
         font-size: {font_size}px;
         selection-background-color: {t['accent']};
         selection-color: {t['bg']};
     }}
+    QLabel {{ background: transparent; }}
     QLabel#eyebrow {{
         color: {t['accent']};
         font-size: 10px;
@@ -113,13 +132,22 @@ def build_qss(theme_name="dev_cyan", density="comfortable", font_size=13):
     QLabel#tool_available {{ color: {t['success']}; }}
     QLabel#tool_missing {{ color: {t['danger']}; }}
     QWidget#navigation_panel {{
-        background: {t['panel']};
-        border-right: 1px solid {t['border']};
+        background: {t['sidebar']};
+        color: {t['sidebar_text']};
+        border-right: 1px solid {t['sidebar_alt']};
     }}
+    QWidget#navigation_panel QLabel {{
+        background: transparent;
+        color: {t['sidebar_text']};
+    }}
+    QWidget#navigation_panel QLabel#eyebrow {{
+        color: {t['sidebar_muted']};
+    }}
+    QWidget#brand_copy {{ background: transparent; }}
     QLabel#brand_mark {{
         background: {t['accent']};
-        color: {t['bg']};
-        border-radius: 12px;
+        color: {t['sidebar']};
+        border-radius: 13px;
         font-size: 19px;
         font-weight: 800;
     }}
@@ -138,14 +166,17 @@ def build_qss(theme_name="dev_cyan", density="comfortable", font_size=13):
         padding: 4px 9px;
         margin: 2px 3px;
     }}
+    QListWidget#sidebar::item {{
+        color: {t['sidebar_text']};
+    }}
     QListWidget#sidebar::item:hover {{
-        background: {t['panel_alt']};
+        background: {t['sidebar_alt']};
     }}
     QListWidget#sidebar::item:selected {{
-        background: {t['panel_alt']};
-        border: 1px solid {t['border']};
-        color: {t['accent']};
-        font-weight: 650;
+        background: {t['accent']};
+        border: 1px solid {t['accent']};
+        color: {t['sidebar']};
+        font-weight: 700;
     }}
     QWidget#workspace_header {{
         background: {t['bg']};
@@ -157,9 +188,9 @@ def build_qss(theme_name="dev_cyan", density="comfortable", font_size=13):
         font-weight: 600;
     }}
     QLabel#privacy_badge {{
-        background: {t['panel']};
-        color: {t['accent']};
-        border: 1px solid {t['border']};
+        background: {t['sidebar_alt']};
+        color: {t['sidebar_text']};
+        border: 1px solid {t['sidebar_alt']};
         border-radius: 12px;
         font-size: 11px;
         font-weight: 700;
@@ -175,7 +206,7 @@ def build_qss(theme_name="dev_cyan", density="comfortable", font_size=13):
     QPushButton {{
         background: {t['panel_alt']};
         border: 1px solid {t['border']};
-        border-radius: 8px;
+        border-radius: 10px;
         padding: {p} 14px;
         font-weight: 600;
     }}
@@ -309,12 +340,12 @@ def build_qss(theme_name="dev_cyan", density="comfortable", font_size=13):
         color: {t['text']};
     }}
     QLabel#hero_copy {{ color: {t['muted']}; }}
-    QFrame#health_card {{
+    QFrame#health_card, QFrame#ping_card {{
         background: {t['panel']};
         border: 1px solid {t['border']};
         border-radius: 12px;
     }}
-    QLabel#health_title {{
+    QLabel#health_title, QLabel#ping_title {{
         font-size: 16px;
         font-weight: 750;
         color: {t['text']};
@@ -324,12 +355,12 @@ def build_qss(theme_name="dev_cyan", density="comfortable", font_size=13):
         font-size: 11px;
         font-weight: 700;
     }}
-    QFrame#health_metric {{
+    QFrame#health_metric, QFrame#ping_metric {{
         background: {t['panel_alt']};
         border: 1px solid {t['border']};
         border-radius: 8px;
     }}
-    QLabel#health_metric_value {{
+    QLabel#health_metric_value, QLabel#ping_metric_value {{
         color: {t['text']};
         font-size: 15px;
         font-weight: 700;

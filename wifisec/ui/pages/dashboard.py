@@ -5,6 +5,7 @@ import sys
 from datetime import datetime
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -36,7 +38,44 @@ from wifisec.services.elevation import (
     elevation_supported,
     launch_elevated,
 )
-from wifisec.ui.workers import HealthCheckWorker, HealthReportWorker
+from wifisec.ui.workers import HealthCheckWorker, HealthReportWorker, PingMonitorWorker
+
+
+class Sparkline(QWidget):
+    """Tiny latency history graph; gaps mark lost replies."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._history = []
+        self.setMinimumHeight(44)
+
+    def set_history(self, history):
+        self._history = list(history)[-60:]
+        self.update()
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        width, height = self.width(), self.height()
+        painter.setPen(QPen(QColor("#5b7a8c"), 1))
+        painter.drawLine(0, height - 6, width, height - 6)
+        values = [v for v in self._history if v is not None]
+        if not values:
+            painter.drawText(4, 18, "No replies yet")
+            return
+        peak = max(max(values) * 1.2, 10.0)
+        step = width / max(1, len(self._history) - 1)
+        painter.setPen(QPen(QColor("#2dd4bf"), 2))
+        previous = None
+        for index, value in enumerate(self._history):
+            if value is None:
+                previous = None
+                continue
+            point = (index * step, height - 6 - (value / peak) * (height - 16))
+            if previous is not None:
+                painter.drawLine(int(previous[0]), int(previous[1]),
+                                 int(point[0]), int(point[1]))
+            previous = point
 
 
 class DashboardPage(QWidget):
@@ -45,6 +84,7 @@ class DashboardPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.worker = None
+        self.ping_worker = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
@@ -170,6 +210,57 @@ class DashboardPage(QWidget):
         health_layout.addLayout(health_links)
         content_layout.addWidget(health_card)
 
+
+        ping_card = QFrame()
+        ping_card.setObjectName("ping_card")
+        ping_layout = QVBoxLayout(ping_card)
+        ping_layout.setContentsMargins(16, 14, 16, 14)
+        ping_layout.setSpacing(10)
+        ping_header = QHBoxLayout()
+        ping_heading = QVBoxLayout()
+        ping_title = QLabel("Live latency (ping)")
+        ping_title.setObjectName("ping_title")
+        ping_intro = QLabel(
+            "Gateway vs public host, once a second. Latency shows stability; "
+            "use Throughput Test for bandwidth.")
+        ping_intro.setObjectName("muted_text")
+        ping_intro.setWordWrap(True)
+        ping_heading.addWidget(ping_title)
+        ping_heading.addWidget(ping_intro)
+        ping_header.addLayout(ping_heading, 1)
+        self.ping_status = QLabel("Stopped")
+        self.ping_status.setObjectName("health_status")
+        ping_header.addWidget(self.ping_status)
+        self.ping_button = QPushButton("Start ping monitor")
+        self.ping_button.setProperty("variant", "primary")
+        self.ping_button.clicked.connect(self.toggle_ping_monitor)
+        ping_header.addWidget(self.ping_button)
+        ping_layout.addLayout(ping_header)
+        self.ping_metrics = {}
+        ping_row = QHBoxLayout()
+        ping_row.setSpacing(8)
+        for key, title in (("gateway", "GATEWAY"), ("public", "PUBLIC 1.1.1.1")):
+            metric = QFrame()
+            metric.setObjectName("ping_metric")
+            metric_layout = QVBoxLayout(metric)
+            metric_layout.setContentsMargins(10, 8, 10, 8)
+            label = QLabel(title)
+            label.setObjectName("eyebrow")
+            value = QLabel("—")
+            value.setObjectName("ping_metric_value")
+            detail = QLabel("Press Start")
+            detail.setObjectName("muted_text")
+            detail.setWordWrap(True)
+            metric_layout.addWidget(label)
+            metric_layout.addWidget(value)
+            metric_layout.addWidget(detail)
+            ping_row.addWidget(metric, 1)
+            self.ping_metrics[key] = (value, detail)
+        ping_layout.addLayout(ping_row)
+        self.ping_sparkline = Sparkline()
+        ping_layout.addWidget(self.ping_sparkline)
+        content_layout.addWidget(ping_card)
+
         overview = QHBoxLayout()
         overview.setSpacing(14)
         box = QGroupBox("System")
@@ -201,6 +292,18 @@ class DashboardPage(QWidget):
         buttons.addWidget(refresh)
         buttons.addWidget(open_tools)
         buttons.addWidget(self.health_report_button)
+        self.extended_seconds = QSpinBox()
+        self.extended_seconds.setRange(0, 600)
+        self.extended_seconds.setValue(60)
+        self.extended_seconds.setSuffix("s survey")
+        self.extended_seconds.setToolTip(
+            "Extended Survey duration for the health report "
+            "(0 = single snapshot). Repeated scans; cancellable.")
+        buttons.addWidget(self.extended_seconds)
+        self.cancel_report_button = QPushButton("Cancel survey")
+        self.cancel_report_button.setVisible(False)
+        self.cancel_report_button.clicked.connect(self.cancel_health_report)
+        buttons.addWidget(self.cancel_report_button)
         buttons.addWidget(self.elevate_button)
         buttons.addStretch()
         content_layout.addLayout(buttons)
@@ -316,12 +419,17 @@ class DashboardPage(QWidget):
 
         self.health_report_button.setEnabled(False)
         self.health_check_button.setEnabled(False)
-        self.health_report_status.setText("Collecting local Wi-Fi health details...")
-        self.worker = HealthReportWorker(interface)
+        seconds = self.extended_seconds.value()
+        self.cancel_report_button.setVisible(bool(seconds))
+        self.health_report_status.setText(
+            f"Extended Survey running ({seconds}s, repeated scans)..."
+            if seconds else "Collecting local Wi-Fi health details...")
+        self.worker = HealthReportWorker(interface, self.extended_seconds.value())
         self.worker.finished_ok.connect(
             lambda report: self.save_health_report(path, report)
         )
         self.worker.failed.connect(self.on_health_report_error)
+        self.worker.progress.connect(self.on_survey_progress)
         self.worker.finished.connect(self.on_health_report_done)
         self.worker.start()
 
@@ -349,11 +457,70 @@ class DashboardPage(QWidget):
         self.health_report_status.setText("Could not collect the health report.")
         QMessageBox.critical(self, "Health report failed", details)
 
+    def on_survey_progress(self, done, total, scans):
+        self.health_report_status.setText(
+            f"Extended Survey: {done}/{total}s, {scans} scan(s) so far...")
+
+    def cancel_health_report(self):
+        if self.worker and self.worker.isRunning():
+            self.worker.cancel()
+            self.health_report_status.setText(
+                "Cancelling survey; report will use scans collected so far...")
+
     def on_health_report_done(self):
         self.health_report_button.setEnabled(True)
         self.health_check_button.setEnabled(True)
         self.health_report_button.setText("Create Wi-Fi health report")
+        self.cancel_report_button.setVisible(False)
         self.worker = None
+
+
+    def toggle_ping_monitor(self):
+        if self.ping_worker and self.ping_worker.isRunning():
+            self.ping_worker.cancel()
+            self.ping_status.setText("Stopping...")
+            return
+        interfaces = get_wifi_interfaces()
+        preferred = settings_service.load_settings()["default_interface"]
+        interface = preferred if preferred in interfaces else (
+            interfaces[0] if interfaces else None)
+        self.ping_worker = PingMonitorWorker(interface)
+        self.ping_worker.sample.connect(self.show_ping_sample)
+        self.ping_worker.finished.connect(self.on_ping_done)
+        self.ping_worker.start()
+        self.ping_button.setText("Stop ping monitor")
+        self.ping_status.setText("Sampling every second")
+
+    def show_ping_sample(self, results):
+        for key in ("gateway", "public"):
+            stats = results[key]
+            value, detail = self.ping_metrics[key]
+            current = stats["current_ms"]
+            value.setText(f"{current:.0f} ms" if current is not None else "No reply")
+            if stats["received"]:
+                detail.setText(
+                    f"avg {stats['average_ms']:.0f} ms · worst "
+                    f"{stats['worst_ms']:.0f} ms · jitter "
+                    f"{stats['jitter_ms'] or 0:.0f} ms · loss "
+                    f"{stats['loss_percent']}%")
+            else:
+                detail.setText(
+                    "Gateway unavailable — check the connection."
+                    if key == "gateway" and not results.get("gateway_host")
+                    else f"No replies yet · loss {stats['loss_percent']}% "
+                         "(offline or ping blocked)")
+        self.ping_sparkline.set_history(results["public"]["history"])
+
+    def on_ping_done(self):
+        self.ping_button.setText("Start ping monitor")
+        self.ping_status.setText("Stopped")
+        self.ping_worker = None
+
+    def closeEvent(self, event):
+        if self.ping_worker and self.ping_worker.isRunning():
+            self.ping_worker.cancel()
+            self.ping_worker.wait(3000)
+        super().closeEvent(event)
 
     def refresh(self):
         ifaces = get_wifi_interfaces()

@@ -1,5 +1,7 @@
 """Build a privacy-conscious overview from a local Wi-Fi health check."""
 import re
+import statistics
+import time
 from datetime import datetime
 
 from wifisec.core import adapter_capabilities, channel_analysis, diagnostics, scanner
@@ -172,6 +174,7 @@ def build_wifi_health_report(
     capabilities_error=None,
     channel_result=None,
     generated_at=None,
+    extended=None,
 ):
     """Return a report without SSIDs, BSSIDs, gateway addresses, or DNS IPs."""
     diagnostics_result = diagnostics_result or {}
@@ -266,6 +269,10 @@ def build_wifi_health_report(
         lines.append("No usable channel data was reported.")
     lines.append(channel_result.get("note", ""))
 
+    if extended:
+        lines.extend(["", "EXTENDED SURVEY"])
+        lines.extend(_extended_survey_lines(extended))
+
     lines.extend(["", "SUGGESTED NEXT STEPS"])
     recommendations = []
     counts = _security_counts(networks)
@@ -303,13 +310,194 @@ def build_wifi_health_report(
             "becomes unstable."
         )
     lines.extend(f"- {item}" for item in recommendations)
-    lines.extend([
-        "",
-        "This snapshot may include networks that are not yours. It is not a full "
-        "spectrum survey or a verification of router configuration.",
-        "",
-    ])
+    if extended:
+        closing = (
+            "This extended survey measured Wi-Fi networks repeatedly over "
+            f"{extended.get('duration_seconds', 0)} seconds "
+            f"({extended.get('scan_count', 0)} scans) and may include networks "
+            "that are not yours. A standard Wi-Fi adapter cannot measure the "
+            "full radio spectrum: non-Wi-Fi interference needs dedicated "
+            "spectrum-analyser hardware, and verifying router configuration "
+            "requires signing in to the router itself."
+        )
+    else:
+        closing = (
+            "This snapshot may include networks that are not yours. Run the "
+            "Extended Survey for repeated scans over time; even then, true "
+            "radio-spectrum analysis needs analyser hardware and router "
+            "configuration can only be verified in the router admin page."
+        )
+    lines.extend(["", closing, ""])
     return "\n".join(lines)
+
+
+def _ap_key(network):
+    bssid = str(network.get("BSSID") or "").strip().upper()
+    if bssid:
+        return bssid
+    return f"{network.get('ESSID', '')}|{network.get('Channel', '')}"
+
+
+def aggregate_extended_survey(samples, duration_seconds=None):
+    """Aggregate repeated scans into stability/congestion facts (no SSIDs).
+
+    Each sample: {"offset_seconds": float, "networks": [...],
+    "link": {"bssid", "signal", "channel", "band"} (optional),
+    "gateway_check": str (optional)}.
+    """
+    samples = list(samples or [])
+    offsets = [float(sample.get("offset_seconds") or 0) for sample in samples]
+    duration = duration_seconds
+    if duration is None:
+        duration = round(max(offsets) - min(offsets)) if len(offsets) > 1 else 0
+    unique_aps = {}
+    security_by_ap = {}
+    security_changes = 0
+    band_counts = {}
+    channel_peaks = {}
+    for sample in samples:
+        networks = sample.get("networks") or []
+        for network in networks:
+            key = _ap_key(network)
+            unique_aps[key] = network
+            security = str(network.get("Encryption") or "Unknown")
+            if key in security_by_ap and security_by_ap[key] != security:
+                security_changes += 1
+            security_by_ap[key] = security
+        result = channel_analysis.analyze_channel_congestion(networks)
+        for band in result.get("bands", []):
+            band_counts.setdefault(band["band"], []).append(
+                sum(row["networks"] for row in band["channels"]))
+            for row in band["channels"]:
+                peak_key = (band["band"], row["channel"])
+                channel_peaks[peak_key] = max(
+                    channel_peaks.get(peak_key, 0), row["networks"])
+    # Current-link stability + roaming from link samples.
+    link_bssids = []
+    link_signals = []
+    for sample in samples:
+        link = sample.get("link") or {}
+        bssid = str(link.get("bssid") or "").strip().upper()
+        if bssid and (not link_bssids or link_bssids[-1] != bssid):
+            link_bssids.append(bssid)
+        match = re.search(r"-?\d+(?:\.\d+)?", str(link.get("signal") or ""))
+        if match:
+            link_signals.append(float(match.group()))
+    gateway_checks = [str(sample.get("gateway_check") or "") for sample in samples]
+    gateway_tested = [check for check in gateway_checks if check]
+    return {
+        "duration_seconds": int(duration),
+        "scan_count": len(samples),
+        "unique_access_points": len(unique_aps),
+        "bands": {
+            band: {
+                "average_networks": round(statistics.fmean(counts), 1),
+                "peak_networks": max(counts),
+            }
+            for band, counts in sorted(band_counts.items())
+        },
+        "busiest_channels": [
+            {"band": band, "channel": channel, "peak_networks": peak}
+            for (band, channel), peak in sorted(
+                channel_peaks.items(), key=lambda item: -item[1])[:5]
+        ],
+        "security_changes": security_changes,
+        "roaming_events": max(0, len(link_bssids) - 1),
+        "link_signal": {
+            "samples": len(link_signals),
+            "average": round(statistics.fmean(link_signals), 1) if link_signals else None,
+            "minimum": min(link_signals) if link_signals else None,
+            "maximum": max(link_signals) if link_signals else None,
+            "spread": (
+                round(max(link_signals) - min(link_signals), 1)
+                if link_signals else None
+            ),
+        },
+        "gateway": {
+            "tested": len(gateway_tested),
+            "reachable": sum(
+                1 for check in gateway_tested
+                if _safe_gateway_check(check) == "Reachable"),
+        },
+    }
+
+
+def _extended_survey_lines(extended):
+    lines = [
+        f"Measured over {extended.get('duration_seconds', 0)} seconds "
+        f"across {extended.get('scan_count', 0)} scans.",
+        f"Unique access points observed: {extended.get('unique_access_points', 0)}",
+    ]
+    for band, facts in (extended.get("bands") or {}).items():
+        lines.append(
+            f"{band}: average {facts['average_networks']} network(s) per scan, "
+            f"peak {facts['peak_networks']}.")
+    for row in extended.get("busiest_channels") or []:
+        lines.append(
+            f"Busiest observed: {row['band']} channel {row['channel']} "
+            f"(peak {row['peak_networks']} network(s)).")
+    signal = extended.get("link_signal") or {}
+    if signal.get("samples"):
+        lines.append(
+            f"Current-link signal over {signal['samples']} sample(s): "
+            f"average {signal['average']}, range {signal['minimum']} to "
+            f"{signal['maximum']} (spread {signal['spread']}).")
+    lines.append(f"Roaming/AP changes on the current link: "
+                 f"{extended.get('roaming_events', 0)}")
+    lines.append(f"Observed security-mode changes: "
+                 f"{extended.get('security_changes', 0)}")
+    gateway = extended.get("gateway") or {}
+    if gateway.get("tested"):
+        lines.append(
+            f"Gateway reachable in {gateway['reachable']} of "
+            f"{gateway['tested']} check(s).")
+    return lines
+
+
+def collect_extended_survey(interface, duration_seconds=60, interval_seconds=10,
+                            cancel_check=None, progress_callback=None,
+                            scan_fn=None, link_fn=None, gateway_fn=None,
+                            sleep_fn=None):
+    """Repeated passive scans for a bounded, cancellable period.
+
+    Short default (60s) suits the UI; callers may configure up to 10 min.
+    Returns (aggregate, last_networks). Identifiers stay in memory only;
+    the aggregate/report contain none.
+    """
+    duration = max(0, min(600, int(duration_seconds)))
+    interval = max(1, min(60, int(interval_seconds)))
+    scan = scan_fn or (lambda: scanner.security_assessment(
+        scanner.scan_wifi(interface)))
+    sleep = sleep_fn or time.sleep
+    samples = []
+    last_networks = []
+    started = time.monotonic()
+    while True:
+        offset = time.monotonic() - started
+        networks = scan()
+        last_networks = networks
+        sample = {"offset_seconds": offset, "networks": networks}
+        if link_fn is not None:
+            try:
+                sample["link"] = link_fn()
+            except Exception:  # link detail is best-effort during a survey
+                sample["link"] = {}
+        if gateway_fn is not None:
+            try:
+                sample["gateway_check"] = gateway_fn()
+            except Exception:
+                sample["gateway_check"] = ""
+        samples.append(sample)
+        elapsed = time.monotonic() - started
+        if progress_callback:
+            progress_callback(min(elapsed, duration), duration, len(samples))
+        if elapsed >= duration or (cancel_check and cancel_check()):
+            break
+        sleep(min(interval, max(0.0, duration - elapsed)))
+        if cancel_check and cancel_check():
+            break
+    measured = round(time.monotonic() - started)
+    return aggregate_extended_survey(samples, duration_seconds=measured), last_networks
 
 
 def _collect_wifi_health_data(interface, include_capabilities):
@@ -339,8 +527,30 @@ def _collect_wifi_health_data(interface, include_capabilities):
     }
 
 
-def collect_wifi_health_report(interface=None):
-    """Collect a fresh scan and available read-only adapter/connection details."""
+def collect_wifi_health_report(interface=None, extended_seconds=0,
+                               cancel_check=None, progress_callback=None):
+    """Collect a fresh scan and available read-only adapter/connection details.
+
+    With ``extended_seconds`` > 0, run the cancellable Extended Survey
+    (repeated scans) and include its aggregate in the report.
+    """
+    if extended_seconds:
+        def _link():
+            return diagnostics.read_wireless_link(interface)
+
+        def _gateway():
+            gateway = diagnostics.default_gateway(interface)
+            return diagnostics._check_gateway(gateway)
+
+        extended, networks = collect_extended_survey(
+            interface, duration_seconds=extended_seconds,
+            cancel_check=cancel_check, progress_callback=progress_callback,
+            link_fn=_link if interface else None,
+            gateway_fn=_gateway if interface else None,
+        )
+        data = _collect_wifi_health_data(interface, include_capabilities=True)
+        data["networks"] = networks or data["networks"]
+        return build_wifi_health_report(**data, extended=extended)
     data = _collect_wifi_health_data(interface, include_capabilities=True)
     return build_wifi_health_report(**data)
 

@@ -28,7 +28,8 @@ def normalize_to_22000(path, log_callback=None):
         return path
     tool = find_tool("hcxpcapngtool")
     if not tool:
-        log("[!] hcxpcapngtool not found - cannot convert capture.")
+        log("[!] Optional hcxpcapngtool not found - cannot convert capture. "
+            "Install hcxtools, or import a .22000 hash file directly.")
         return None
     out = os.path.splitext(path)[0] + ".22000"
     try:
