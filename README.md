@@ -17,7 +17,7 @@ identifiers anonymized in exports by default.
 A light "Daylight" theme is available in Settings alongside the dark
 themes.
 
-## Unreleased
+## What's new in v4.3.2
 
 - **Live latency panel:** the Dashboard can ping your gateway and a public
   host once a second, showing current/average/worst latency, jitter, packet
