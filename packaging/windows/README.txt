@@ -1,4 +1,4 @@
-WiFi Security Suite v4.3.2
+WiFi Security Suite v4.3.3
 ==========================
 
 This installer places the application in your per-user Programs folder.

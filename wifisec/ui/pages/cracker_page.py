@@ -45,10 +45,26 @@ class CrackerPage(QWidget):
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
 
+        self.help_text = QLabel(
+            "How it works: the hash file is the target — the password "
+            "fingerprint captured from a network you own or are authorised "
+            "to test (.22000 / .cap / .pcapng / .hccapx). The wordlist is "
+            "the guesses. Hashcat hashes every word in the wordlist and "
+            "compares it with the fingerprint; a match reveals the "
+            "password. You never type the password itself."
+        )
+        self.help_text.setObjectName("page_subtitle")
+        self.help_text.setWordWrap(True)
+        layout.addWidget(self.help_text)
+
         row1 = QHBoxLayout()
         row1.addWidget(QLabel("Hash file:"))
         self.hash_edit = QLineEdit()
         self.hash_edit.setPlaceholderText(".22000 / .cap / .pcapng / .hccapx")
+        self.hash_edit.setToolTip(
+            "Target fingerprint from a capture you own or are authorised "
+            "to test (.22000 / .cap / .pcapng / .hccapx)."
+        )
         row1.addWidget(self.hash_edit)
         pick_hash = QPushButton("...")
         pick_hash.setMaximumWidth(40)
@@ -59,6 +75,10 @@ class CrackerPage(QWidget):
         row2 = QHBoxLayout()
         row2.addWidget(QLabel("Wordlist:"))
         self.word_edit = QLineEdit(PENTEST_CONFIG["wordlist"])
+        self.word_edit.setToolTip(
+            "The guesses: hashcat hashes each word and compares it with "
+            "the hash file fingerprint."
+        )
         row2.addWidget(self.word_edit)
         pick_word = QPushButton("...")
         pick_word.setMaximumWidth(40)

@@ -17,6 +17,20 @@ identifiers anonymized in exports by default.
 A light "Daylight" theme is available in Settings alongside the dark
 themes.
 
+## What's new in v4.3.3
+
+- **AppImage runs on modern Linux:** the Linux AppImage now uses a static
+  AppImage runtime, so it no longer needs the legacy `libfuse.so.2`
+  library that current distributions (including Kali) no longer ship.
+  If your system still cannot mount AppImages, the
+  `--appimage-extract-and-run` fallback below works without FUSE.
+- **Cracker page explains itself:** the hash file and wordlist fields now
+  say what they are — the hash file is the target password fingerprint
+  from a capture you own or are authorised to test, and the wordlist is
+  the guesses hashcat hashes and compares against it.
+- **Clearer Linux install instructions:** the download section below now
+  documents the AppImage run steps and the no-FUSE fallback.
+
 ## What's new in v4.3.2
 
 - **Live latency panel:** the Dashboard can ping your gateway and a public
@@ -101,6 +115,17 @@ run it:
 ```bash
 chmod +x WiFiSecuritySuite-v<version>-x86_64.AppImage
 ./WiFiSecuritySuite-v<version>-x86_64.AppImage
+```
+
+From v4.3.3 the AppImage uses a static runtime and does not need the
+legacy `libfuse.so.2` library, so it launches on current distributions
+(including Kali) that no longer ship FUSE 2. On older releases, or if
+your system cannot mount AppImages at all (for example in a container or
+a restricted VM), use the no-FUSE fallback, which extracts and runs
+without mounting:
+
+```bash
+./WiFiSecuritySuite-v<version>-x86_64.AppImage --appimage-extract-and-run
 ```
 
 If AppImages are not supported on your system, use the source installation
