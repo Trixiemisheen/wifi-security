@@ -14,6 +14,11 @@ identifiers anonymized in exports by default.
 > **Authorized use only:** use Wi-Fi Security Suite only with networks and
 > devices you own or are explicitly authorized to assess.
 
+The roadmap principle: **everything stays local, passive where possible,
+and honest about limits.** See [CHANGELOG.md](CHANGELOG.md) for release
+history, [CONTRIBUTING.md](CONTRIBUTING.md) to get involved, and
+[SECURITY.md](SECURITY.md) to report a vulnerability privately.
+
 A light "Daylight" theme is available in Settings alongside the dark
 themes.
 
