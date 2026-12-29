@@ -132,7 +132,6 @@ jobs:
           sudo apt-get install --yes \
             libegl1 \
             libgl1 \
-            libfuse2 \
             libxcb-cursor0 \
             libxcb-icccm4 \
             libxcb-image0 \
@@ -168,7 +167,7 @@ jobs:
           chmod +x "$appdir/AppRun"
 
           curl --fail --location --silent --show-error \
-            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage \
             --output "$RUNNER_TEMP/appimagetool"
           chmod +x "$RUNNER_TEMP/appimagetool"
           APPIMAGE_EXTRACT_AND_RUN=1 "$RUNNER_TEMP/appimagetool" \
