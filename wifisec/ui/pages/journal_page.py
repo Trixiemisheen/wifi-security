@@ -114,6 +114,7 @@ class ScanJournalPage(QWidget):
         self.signal_table.setSelectionBehavior(QTableWidget.SelectRows)
         self.signal_table.setAlternatingRowColors(True)
         self.history_tabs.addTab(self.signal_table, "Signal history")
+        self.history_tabs.setMinimumHeight(180)
         layout.addWidget(self.history_tabs, 1)
 
         self.refresh()

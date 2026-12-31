@@ -295,6 +295,31 @@ def build_qss(theme_name="dev_cyan", density="comfortable", font_size=13):
         background: {t['panel_alt']};
         border: none;
     }}
+    QTabWidget::pane {{
+        background: {t['panel']};
+        border: 1px solid {t['border']};
+        border-radius: 9px;
+        top: -1px;
+    }}
+    QTabBar::tab {{
+        background: {t['panel_alt']};
+        color: {t['muted']};
+        border: 1px solid {t['border']};
+        border-bottom: none;
+        border-top-left-radius: 8px;
+        border-top-right-radius: 8px;
+        padding: {p} 14px;
+        margin-right: 2px;
+        font-weight: 600;
+    }}
+    QTabBar::tab:hover {{
+        color: {t['text']};
+    }}
+    QTabBar::tab:selected {{
+        background: {t['panel']};
+        color: {t['accent']};
+        border-bottom: 2px solid {t['accent']};
+    }}
     QPlainTextEdit {{
         background: {t['panel']};
         border: 1px solid {t['border']};
