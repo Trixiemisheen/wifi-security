@@ -14,3 +14,15 @@ DEMO_NETWORKS = [
      "Encryption": "WEP", "Signal": "-74 dBm", "Quality(%)": 38,
      "Security Level": "WEAK (WEP)", "WPS": True},
 ]
+
+# Fictional saved profiles for the Password Strength Auditor demo.
+# Fake passwords only -- graded examples from very weak to excellent,
+# including a reused pair.
+DEMO_PROFILES = [
+    {"name": "DemoNet-5G", "index": 1,
+     "password": "cobalt-harbour-lantern-meadow-42"},
+    {"name": "DemoNet", "index": 2, "password": "Sunshine2024!"},
+    {"name": "DemoNet-Guest", "index": 3, "password": "Sunshine2024!"},
+    {"name": "DemoOldRouter", "index": 4, "password": "12345678"},
+    {"name": "DemoCafe_Guest", "index": 5, "password": ""},
+]

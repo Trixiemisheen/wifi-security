@@ -127,3 +127,41 @@ def build_fix_it_guide(network):
         "summary": summary,
         "steps": steps,
     }
+
+
+def build_password_fix_it_guide(score=None):
+    """Steps for changing a weak Wi-Fi password on your own router."""
+    if score is not None and score <= 1:
+        priority = "High priority if this is your network"
+        summary = (
+            "This saved password is weak enough that attackers guess it "
+            "early. Change it on the router, not just on this computer.")
+    elif score == 2:
+        priority = "Worth improving if this is your network"
+        summary = (
+            "This saved password is only fair. A longer passphrase would "
+            "take far longer to crack.")
+    else:
+        priority = "Good baseline"
+        summary = (
+            "This saved password grades well. Only change it if you have "
+            "shared it widely or reused it elsewhere.")
+    steps = [
+        "Sign in to the router's official admin page (often 192.168.0.1 "
+        "or 192.168.1.1; check the router label). Only do this on a "
+        "router you administer.",
+        "Find the Wi-Fi password setting -- commonly under Wireless > "
+        "Wireless Security (TP-Link, D-Link), Advanced > Wireless Setup "
+        "(Netgear), or Wireless > Basic Wireless Settings (Linksys).",
+        "Choose WPA3-Personal if your devices support it, otherwise "
+        "WPA2-Personal with AES/CCMP, and set a long unique passphrase "
+        "(the auditor can generate one for you). Do not reuse a password "
+        "from another network or account.",
+        "Save and let the router restart if it asks. Every device will "
+        "drop off the network -- that is expected.",
+        "Reconnect your own devices with the new passphrase, then update "
+        "or delete the old saved profile here and re-run the audit to "
+        "confirm the grade improved.",
+        "While you are in the admin page, turn WPS off if it is on.",
+    ]
+    return {"priority": priority, "summary": summary, "steps": steps}
