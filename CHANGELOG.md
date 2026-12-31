@@ -5,7 +5,39 @@ All notable changes to Wi-Fi Security Suite are documented here, following
 checksums for each version are on the
 [Releases page](https://github.com/Trixiemisheen/wifi-security/releases).
 
-## [4.3.3] - Unreleased
+## [4.4.0] - 2026-12-31
+
+### Added
+
+- **Evil-Twin Detector:** learns your real access points into a local
+  baseline and grades look-alike networks clear / watch / likely twin in
+  plain English, with a Dashboard card, Scan Journal events, and alerts
+  (Settings toggle, one-hour cooldown). A mesh extender reads as "watch";
+  an open copy of your WPA2/WPA3 network reads as "likely twin", and a
+  likely twin is never auto-trusted. Honest limit: a twin with the same
+  security, a cloned BSSID, and the same channel cannot be distinguished
+  without monitor-mode hardware, and the app says so.
+- **Password Strength Auditor:** grades your own saved Wi-Fi profiles
+  0-4 with crack-time bands and specific weaknesses (common passwords,
+  keyboard walks, dates, SSID/router-brand substrings, repeats), flags
+  password reuse across networks, and generates strong passphrases
+  locally. Passwords stay masked, are never logged, and the audit export
+  contains grades only, anonymised by default.
+- **WPS flagging:** scanner WPS column (on / off / unknown — unknown is
+  never guessed), a headline Health Report finding when your own network
+  has WPS confirmed on, Security Passport deductions for confirmed
+  WPS-on networks, and Fix-It Guide steps for disabling WPS. Honest
+  limit: standard Windows `netsh` output does not expose WPS, so most
+  networks show "Unknown" on Windows; Linux `iwlist` does expose it.
+
+### Fixed
+
+- Demo-data mode on the scanner and password pages now actually displays
+  its fictional networks and profiles, including WPS and strength grades.
+- Anonymised Security Passport exports now scrub MAC addresses out of
+  event details.
+
+## [4.3.3] - 2026-12-29
 
 ### Fixed
 

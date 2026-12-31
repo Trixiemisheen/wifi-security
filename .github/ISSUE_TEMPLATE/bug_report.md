@@ -5,7 +5,7 @@ title: "[Bug] "
 labels: bug
 ---
 
-**Version** (for example v4.3.3, and Setup/portable/AppImage/source):
+**Version** (for example v4.4.0, and Setup/portable/AppImage/source):
 
 **Operating system** (Windows version, or Linux distribution):
 

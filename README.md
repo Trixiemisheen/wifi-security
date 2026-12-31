@@ -22,6 +22,24 @@ history, [CONTRIBUTING.md](CONTRIBUTING.md) to get involved, and
 A light "Daylight" theme is available in Settings alongside the dark
 themes.
 
+## What's new in v4.4.0
+
+- **Evil-Twin Detector:** the app learns your real access points and
+  grades look-alike networks clear / watch / likely twin, with reasons in
+  plain English, a Dashboard card, and alerts. A mesh extender is a
+  "watch"; an open copy of your WPA2/WPA3 network is a "likely twin".
+  A twin with the same security, a cloned BSSID, and the same channel
+  cannot be told apart without monitor-mode hardware — the app says so
+  instead of pretending.
+- **Password Strength Auditor:** grades your own saved profiles 0-4,
+  flags reused passwords, explains each weakness, and generates a
+  strong passphrase locally. Passwords stay masked and never leave the
+  machine; audit exports carry grades only.
+- **WPS flagging:** a scanner WPS column (on / off / unknown), a
+  headline finding if your own network has WPS on, and Fix-It steps to
+  disable it. Windows `netsh` does not expose WPS, so most networks
+  honestly show "Unknown" there; Linux `iwlist` does expose it.
+
 ## What's new in v4.3.3
 
 - **AppImage runs on modern Linux:** the Linux AppImage now uses a static
