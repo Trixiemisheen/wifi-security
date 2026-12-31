@@ -44,6 +44,33 @@ def _security_counts(networks):
     return counts
 
 
+def _wps_counts(networks):
+    counts = {"on": 0, "off": 0, "unknown": 0}
+    for network in networks:
+        state = scanner.wps_state(network)
+        counts["on" if state is True else "off" if state is False
+               else "unknown"] += 1
+    return counts
+
+
+def _own_network_wps_on(networks, wireless):
+    """True only when the connected AP itself is confirmed WPS-on.
+
+    Matches by BSSID when available, else SSID. Returns a bool only --
+    identifiers never leave this helper.
+    """
+    bssid = str((wireless or {}).get("bssid") or "").strip().upper()
+    ssid = str((wireless or {}).get("ssid") or "").strip()
+    for network in networks:
+        if scanner.wps_state(network) is not True:
+            continue
+        if bssid and str(network.get("BSSID") or "").strip().upper() == bssid:
+            return True
+        if not bssid and ssid and str(network.get("ESSID") or "").strip() == ssid:
+            return True
+    return False
+
+
 def _safe_gateway_check(value):
     value = str(value or "").casefold()
     if value == "reachable":
@@ -114,7 +141,17 @@ def build_wifi_health_snapshot(
         if channel_result.get("bands")
         else "No usable channel data was reported."
     )
+    wps = _wps_counts(networks)
     recommendations = []
+    if _own_network_wps_on(networks, wireless):
+        recommendations.append(
+            "HEADLINE: your connected network has WPS on. WPS PIN mode is a "
+            "known weak door into many routers; disable WPS in your router "
+            "admin page (see the Fix-It Guide).")
+    elif wps["on"]:
+        recommendations.append(
+            f"WPS is on for {wps['on']} nearby network(s). Only review "
+            "networks you administer; disable WPS there if you do not need it.")
     if connection == "Not connected":
         recommendations.append(
             "Connect to the Wi-Fi network you want to check, then run this again."
@@ -159,6 +196,8 @@ def build_wifi_health_snapshot(
         "nearby_count": len(networks),
         "open_count": counts["Open"],
         "legacy_count": counts["Legacy WPA/WEP"],
+        "wps_on_count": wps["on"],
+        "wps_unknown_count": wps["unknown"],
         "gateway": gateway,
         "dns": dns,
         "channel_advice": channel_advice,
@@ -213,11 +252,24 @@ def build_wifi_health_report(
     lines.append("Observed security modes:")
     for mode, count in _security_counts(networks).items():
         lines.append(f"  {mode}: {count}")
+    wps = _wps_counts(networks)
+    lines.append(
+        f"WPS: on for {wps['on']}, off for {wps['off']}, "
+        f"unknown for {wps['unknown']} network(s).")
+    if wps["unknown"]:
+        lines.append(
+            "WPS unknown means the operating system's scan did not expose "
+            "it; it is never guessed. Check the router admin page to verify.")
     if not networks:
         lines.append("No access points were reported by this scan.")
 
     lines.extend(["", "CURRENT CONNECTION"])
     wireless = diagnostics_result.get("wireless", {})
+    if _own_network_wps_on(networks, wireless):
+        lines.append(
+            "HEADLINE: your connected network has WPS on. Disable WPS "
+            "(PIN and push-button) in your router admin page; see the "
+            "Fix-It Guide for steps.")
     if wireless:
         for label, key in (
             ("Link status", "connection"),
@@ -276,6 +328,11 @@ def build_wifi_health_report(
     lines.extend(["", "SUGGESTED NEXT STEPS"])
     recommendations = []
     counts = _security_counts(networks)
+    if wps["on"]:
+        recommendations.append(
+            "Disable WPS on any network you administer where it is on; WPS "
+            "PIN mode can be brute-forced on many routers."
+        )
     if counts["Open"]:
         recommendations.append(
             "If you administer an observed open network, configure WPA2-AES or WPA3."

@@ -1,4 +1,5 @@
 """Generate owner-focused Wi-Fi hardening checklists from scan observations."""
+from wifisec.core.scanner import wps_state
 
 
 def _classify(encryption):
@@ -91,8 +92,30 @@ def build_fix_it_guide(network):
             "Use a unique, long Wi-Fi passphrase and keep router firmware current.",
         ]
 
+    wps = wps_state(network)
+    if wps is True:
+        priority = "High priority if you administer this network"
+        summary = (
+            "WPS is on for this network. WPS PIN mode is a known weak door "
+            "into many routers, even with a strong passphrase. " + summary
+        )
+        steps = [
+            "Sign in to the router's official admin page (often "
+            "192.168.0.1 or 192.168.1.1; check the router label).",
+            "Find the WPS setting -- commonly under Wireless > WPS "
+            "(TP-Link, D-Link), Advanced > Wi-Fi Protected Setup "
+            "(Netgear), or Wireless > WPS (Linksys).",
+            "Turn WPS off completely: disable both PIN mode and the "
+            "push-button method if they are listed separately.",
+            "Save, let the router restart if it asks, then run another "
+            "scan here and confirm the WPS flag is gone.",
+        ] + steps
+    elif wps is None:
+        steps.append(
+            "The scan could not tell whether WPS is on (the operating "
+            "system did not expose it). Check the router admin page and "
+            "disable WPS if you do not need it.")
     steps.extend([
-        "Disable WPS if you do not need it.",
         "For visitors or IoT devices, consider a guest network with client isolation "
         "if your router supports it.",
         "After changes, reconnect your own devices and run another scan to check "

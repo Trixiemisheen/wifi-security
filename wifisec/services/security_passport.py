@@ -3,6 +3,7 @@ import os
 from datetime import datetime
 
 from wifisec.core.config import REPORTS_DIR
+from wifisec.core.scanner import wps_label, wps_state
 from wifisec.services.scan_history import compare_snapshots
 
 SECURITY_SCORES = {
@@ -44,8 +45,17 @@ def _grade(score):
     return "F"
 
 
-def _recommendations(counts):
+WPS_DEDUCTION = 15
+
+
+def _recommendations(counts, wps_on=0):
     recommendations = []
+    if wps_on:
+        recommendations.append(
+            "HIGH PRIORITY - WPS is on for at least one observed network. "
+            "WPS PIN mode is a known weak door into many routers; if you "
+            "administer one, disable WPS (PIN and push-button) in the "
+            "router admin page.")
     if counts["WPA3 Transition"]:
         recommendations.append(
             "NOTE - WPA2/WPA3 transition mode keeps WPA2 compatibility enabled. "
@@ -139,11 +149,18 @@ def build_security_passport(history, anonymize=True):
     aliases = _network_aliases(history)
     counts = {name: 0 for name in (*SECURITY_SCORES, "Unknown")}
     scores = []
+    wps_on = 0
     for network in networks:
         category = _classify(network.get("Encryption"))
         counts[category] += 1
+        if wps_state(network) is True:
+            wps_on += 1
         if category != "Unknown":
-            scores.append(SECURITY_SCORES[category])
+            score = SECURITY_SCORES[category]
+            if wps_state(network) is True:
+                # Only a confirmed WPS-on deducts; unknown never does.
+                score = max(0, score - WPS_DEDUCTION)
+            scores.append(score)
 
     lines = [
         "WI-FI SECURITY PASSPORT",
@@ -176,10 +193,11 @@ def build_security_passport(history, anonymize=True):
     lines.extend(["", "SECURITY MIX"])
     for category, count in counts.items():
         lines.append(f"  {category}: {count}")
+    lines.append(f"  WPS observed on: {wps_on}")
 
     lines.extend(["", "RECOMMENDED NEXT STEPS"])
     recommendations = (
-        _recommendations(counts)
+        _recommendations(counts, wps_on)
         if networks
         else ["Run another scan in range of the access points you want to assess."]
     )
@@ -196,6 +214,7 @@ def build_security_passport(history, anonymize=True):
             details = [
                 f"security: {network.get('Encryption') or 'unknown'}",
                 f"channel: {network.get('Channel') or 'unknown'}",
+                f"WPS: {wps_label(network).lower()}",
             ]
             if not anonymize:
                 bssid = network.get("BSSID")
@@ -210,7 +229,9 @@ def build_security_passport(history, anonymize=True):
         "ABOUT THIS SCORE",
         "Protocol-only average: WPA3=100, WPA3 transition=80 (scored at WPA2 level "
         "because WPA2 remains enabled), WPA2=80, WPA=45, WEP=25, open=0. "
-        "Grades: A (90-100), B (75-89), C (60-74), D (40-59), F (0-39).",
+        "Grades: A (90-100), B (75-89), C (60-74), D (40-59), F (0-39). "
+        "A confirmed WPS-on network loses 15 points; WPS unknown (the scan "
+        "did not expose it) is never deducted.",
         "This passive snapshot does not verify ownership, passphrases, router "
         "configuration, firmware, or client isolation. A network appearing or "
         "not appearing is not proof of an attack; signal range and address "

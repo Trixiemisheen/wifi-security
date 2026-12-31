@@ -88,6 +88,41 @@ def _get_wifi_interfaces_linux():
     return interfaces
 
 
+# --------- WPS state ---------
+# net["WPS"] is True (confirmed on), False (confirmed off / not advertised
+# where the scan lists the full IE set), or None (the OS scan did not expose
+# it -- e.g. netsh and nmcli list output). Unknown is never guessed.
+_WPS_ON = {"true", "on", "enabled", "enable", "yes", "1"}
+_WPS_OFF = {"false", "off", "disabled", "disable", "no", "0"}
+
+
+def wps_state(network):
+    """Normalise a network's WPS value to True / False / None."""
+    value = (network or {}).get("WPS")
+    if isinstance(value, bool):
+        return value
+    text = str(value or "").strip().casefold()
+    if text in _WPS_ON:
+        return True
+    if text in _WPS_OFF:
+        return False
+    return None
+
+
+def wps_label(network):
+    state = wps_state(network)
+    return "On" if state is True else "Off" if state is False else "Unknown"
+
+
+def _parse_wps_value(text):
+    value = str(text or "").strip().casefold()
+    if value in _WPS_ON:
+        return True
+    if value in _WPS_OFF:
+        return False
+    return None
+
+
 # --------- scanning ---------
 def scan_wifi(interface=None, timeout=SCAN_TIMEOUT):
     log_event(f"Scan started on interface: {interface}")
@@ -130,12 +165,24 @@ def _scan_windows(timeout):
 def _parse_netsh_output(output):
     networks = []
     ssid = auth = enc = None
+    ssid_wps = None
     for raw in output.splitlines():
         line = raw.strip()
         m = re.match(r"^SSID \d+\s*:\s*(.*)$", line)
         if m:
             ssid = m.group(1).strip() or "<HIDDEN>"
             auth = enc = None
+            ssid_wps = None
+            continue
+        m = re.match(r"WPS\s*:\s*(.*)$", line, re.IGNORECASE)
+        if m:
+            # netsh does not normally expose WPS; honour it where a
+            # Windows build/driver does report it, per-BSSID if we are
+            # already inside a BSSID block, else for the whole SSID.
+            if networks and networks[-1]["ESSID"] == (ssid or "<UNKNOWN>"):
+                networks[-1]["WPS"] = _parse_wps_value(m.group(1))
+            else:
+                ssid_wps = _parse_wps_value(m.group(1))
             continue
         m = re.match(r"(?:Authentication|Authentification)\s*:\s*(.*)$", line)
         if m:
@@ -155,6 +202,7 @@ def _parse_netsh_output(output):
                 "Encryption": _detect_encryption(f"{auth or ''} {enc or ''}"),
                 "Signal": "0",
                 "Quality(%)": 0,
+                "WPS": ssid_wps,
             })
             continue
         m = re.match(r"Signal\s*:\s*(\d+)%", line)
@@ -180,13 +228,63 @@ def _scan_linux(interface, timeout):
         subprocess.TimeoutExpired,
     ) as error:
         log_event(f"Linux Wi-Fi scan failed: {type(error).__name__}")
-        return []
+        return _scan_linux_nmcli(timeout)
     networks = []
     for cell in output.split("Cell "):
         if "ESSID:" in cell:
             net = _parse_iwlist_cell(cell)
             if net:
                 networks.append(net)
+    return networks
+
+
+def _scan_linux_nmcli(timeout):
+    """Fallback when iwlist is unavailable. nmcli list output does not
+    expose WPS, so those networks honestly report WPS as unknown."""
+    try:
+        output = _run_text_command(
+            ["nmcli", "-t", "-f", "BSSID,SSID,CHAN,SIGNAL,SECURITY",
+             "device", "wifi", "list", "--rescan", "no"],
+            timeout=timeout + 5,
+        ).stdout
+    except (
+        subprocess.CalledProcessError,
+        FileNotFoundError,
+        subprocess.TimeoutExpired,
+    ) as error:
+        log_event(f"Linux nmcli scan failed: {type(error).__name__}")
+        return []
+    return _parse_nmcli_output(output)
+
+
+def _parse_nmcli_output(output):
+    networks = []
+    for line in (output or "").splitlines():
+        if not line.strip():
+            continue
+        # nmcli terse mode escapes ':' inside fields as '\:'.
+        fields = re.split(r"(?<!\\):", line)
+        if len(fields) < 5:
+            continue
+        bssid, essid, channel, signal, security = (
+            field.replace("\\:", ":").strip() for field in fields[:5]
+        )
+        try:
+            quality = max(0, min(100, int(signal)))
+        except ValueError:
+            quality = 0
+        networks.append({
+            "ESSID": essid or "<HIDDEN>",
+            "BSSID": bssid,
+            "Channel": channel or "N/A",
+            "Encryption": (
+                "OPEN" if security in ("", "--")
+                else _detect_encryption(security)
+            ),
+            "Signal": f"{quality}%",
+            "Quality(%)": quality,
+            "WPS": None,
+        })
     return networks
 
 
@@ -212,6 +310,16 @@ def _parse_iwlist_cell(cell):
     net["Quality(%)"] = max(0, min(100, pct))
     net["Signal"] = f"{pct}%"
     net["Encryption"] = _detect_encryption(cell)
+    # WPS is advertised as a vendor IE (OUI 00:50:F2, type 04); iwlist
+    # renders it as "IE: Unknown: 0050F204..." or, on some builds, "WPS".
+    compact = re.sub(r"[^0-9A-Fa-f]", "", cell).upper()
+    if "0050F204" in compact or re.search(r"\bWPS\b", cell):
+        net["WPS"] = True
+    elif "IE:" in cell:
+        # iwlist listed the advertised IEs and WPS was not among them.
+        net["WPS"] = False
+    else:
+        net["WPS"] = None
     return net
 
 
@@ -311,6 +419,7 @@ def generate_report(networks, anonymize=False):
             net.get("Quality(%)", ""),
             net.get("Encryption", ""),
             _assess_security(net),
+            wps_label(net),
         ])
     return report
 
@@ -323,6 +432,7 @@ def _report_summary(report):
         "Legacy WPA/WEP (weak)": 0,
         "Open (unsecured)": 0,
         "Unknown": 0,
+        "WPS on": 0,
     }
     for row in report:
         level = str(row[6]).upper() if len(row) > 6 else ""
@@ -338,6 +448,8 @@ def _report_summary(report):
             counts["Open (unsecured)"] += 1
         else:
             counts["Unknown"] += 1
+        if len(row) > 7 and str(row[7]).strip().casefold() == "on":
+            counts["WPS on"] += 1
     return counts
 
 
@@ -363,6 +475,11 @@ def _report_recommendations(counts):
     if counts["WPA3 (secure)"]:
         recommendations.append(
             "Keep WPA3 router firmware current and use a unique, long passphrase.")
+    if counts.get("WPS on"):
+        recommendations.append(
+            "WPS is on for at least one observed network. WPS PIN mode is a "
+            "known weak door into many routers; if you administer one, disable "
+            "WPS (PIN and push-button) in the router admin page.")
     if counts["Unknown"]:
         recommendations.append(
             "Verify the security mode of networks reported as unknown in the "
@@ -380,11 +497,11 @@ def save_results_csv(networks, filename="wifi_results.csv"):
         return None
     path = os.path.join(DATA_DIR, filename)
     fields = ["ESSID", "BSSID", "Channel", "Encryption",
-              "Signal", "Quality(%)", "Security Level"]
+              "Signal", "Quality(%)", "Security Level", "WPS"]
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         w.writeheader()
-        w.writerows(networks)
+        w.writerows({**net, "WPS": wps_label(net)} for net in networks)
     return path
 
 
@@ -402,7 +519,7 @@ def save_report_csv(report, filename="wifi_report.csv"):
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["#", "ESSID", "BSSID", "Channel", "Quality(%)",
-                    "Encryption", "Security Level"])
+                    "Encryption", "Security Level", "WPS"])
         w.writerows(report)
     return path
 
@@ -416,7 +533,7 @@ def export_report_txt(report, filename=None):
         from tabulate import tabulate
     except ImportError:
         return None
-    headers = ["#", "ESSID", "BSSID", "Ch", "Q(%)", "Encryption", "Security Level"]
+    headers = ["#", "ESSID", "BSSID", "Ch", "Q(%)", "Encryption", "Security Level", "WPS"]
     body = tabulate(report, headers=headers, tablefmt="grid")
     counts = _report_summary(report)
     with open(path, "w", encoding="utf-8") as f:

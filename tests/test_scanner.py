@@ -30,6 +30,7 @@ def test_parse_netsh_output_extracts_network_details():
         "Encryption": "WPA2",
         "Signal": "75%",
         "Quality(%)": 75,
+        "WPS": None,
     }]
 
 
@@ -53,6 +54,7 @@ def test_parse_netsh_output_accepts_french_field_labels():
         "Encryption": "WPA2",
         "Signal": "75%",
         "Quality(%)": 75,
+        "WPS": None,
     }]
 
 
@@ -77,6 +79,7 @@ def test_parse_iwlist_cell_extracts_typical_scan_fields():
         "Quality(%)": 60,
         "Signal": "60%",
         "Encryption": "WPA2",
+        "WPS": False,
     }
 
 
@@ -178,7 +181,7 @@ def test_generate_report_can_anonymize_network_identifiers():
     report = scanner.generate_report(networks, anonymize=True)
 
     assert report[0][1:3] == ["Network 1", "Redacted"]
-    assert report[0][5:] == ["WPA2", "MODERATE (WPA2)"]
+    assert report[0][5:] == ["WPA2", "MODERATE (WPA2)", "Unknown"]
 
 
 def test_export_report_txt_includes_summary_guidance_and_anonymized_rows(

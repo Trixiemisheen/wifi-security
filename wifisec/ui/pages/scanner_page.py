@@ -22,7 +22,8 @@ from wifisec.services import settings as settings_service
 from wifisec.ui.presentation import security_colour, signal_bars
 from wifisec.ui.workers import ScanWorker
 
-COLUMNS = ["ESSID", "BSSID", "Ch", "Encryption", "Signal", "Quality", "Security"]
+COLUMNS = ["ESSID", "BSSID", "Ch", "Encryption", "Signal", "Quality",
+           "Security", "WPS"]
 
 
 class ScannerPage(QWidget):
@@ -67,7 +68,13 @@ class ScannerPage(QWidget):
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Stretch)
         header.setSectionResizeMode(6, QHeaderView.Stretch)
+        self.table.setToolTip(
+            "WPS Unknown means the operating system scan did not expose "
+            "WPS state; it is never guessed.")
         layout.addWidget(self.table)
+        self.status_label = QLabel("")
+        self.status_label.setWordWrap(True)
+        layout.addWidget(self.status_label)
         self.empty_label = QLabel(
             "No scan yet. Choose an interface and press Scan to see nearby networks.")
         self.empty_label.setObjectName("empty_state")
@@ -130,7 +137,7 @@ class ScannerPage(QWidget):
             devlog.log("Demo data scan (fictional networks)")
             self.status_label.setText(
                 "Demo data mode: showing fictional networks, not a real scan.")
-            self.populate([dict(network) for network in DEMO_NETWORKS])
+            self.populate([dict(network) for network in DEMO_NETWORKS], record=False)
             return
         if self.worker and self.worker.isRunning():
             return
@@ -144,6 +151,9 @@ class ScannerPage(QWidget):
         self.worker.start()
 
     def on_results(self, networks):
+        self.populate(networks, record=True)
+
+    def populate(self, networks, record=True):
         self.last_networks = networks
         self.empty_label.setVisible(not networks)
         if not networks:
@@ -155,13 +165,22 @@ class ScannerPage(QWidget):
             self.table.insertRow(row)
             for col, key in enumerate(["ESSID", "BSSID", "Channel",
                                        "Encryption", "Signal", "Quality(%)",
-                                       "Security Level"]):
+                                       "Security Level", "WPS"]):
                 value = str(net.get(key, ""))
                 if col == 5:
                     value = f"{signal_bars(value)} {value}%".replace("%%", "%")
+                if col == 7:
+                    state = scanner.wps_state(net)
+                    value = ("⚠ WPS ON" if state is True
+                             else "Off" if state is False else "Unknown")
                 item = QTableWidgetItem(value)
-                if col in (2, 5, 6):
+                if col in (2, 5, 6, 7):
                     item.setTextAlignment(Qt.AlignCenter)
+                if col == 7 and scanner.wps_state(net) is True:
+                    item.setForeground(QBrush(QColor("#d97706")))
+                    font = QFont(item.font())
+                    font.setBold(True)
+                    item.setFont(font)
                 if col in (3, 6):
                     item.setForeground(
                         QBrush(QColor(security_colour(net.get(key, "")))))
@@ -170,6 +189,8 @@ class ScannerPage(QWidget):
                     item.setFont(font)
                 self.table.setItem(row, col, item)
         self.table.resizeColumnsToContents()
+        if not record:
+            return
         try:
             scan_history.record_scan(networks)
         except scan_history.ScanHistoryError as error:
