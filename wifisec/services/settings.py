@@ -21,6 +21,7 @@ DEFAULTS = {
     "demo_data": False,
     "new_device_alerts": True,
     "disconnect_alerts": True,
+    "evil_twin_alerts": True,
 }
 
 

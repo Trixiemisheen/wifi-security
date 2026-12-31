@@ -93,7 +93,7 @@ def test_compare_snapshots_tracks_same_ssid_access_points_by_bssid():
         (event["kind"], event["network"]["BSSID"])
         for event in result["events"]
     } == {
-        ("possible_rogue_ap", "00:11:22:33:44:77"),
+        ("evil_twin_watch", "00:11:22:33:44:77"),
         ("not_seen", "00:11:22:33:44:66"),
     }
 
@@ -208,8 +208,11 @@ def test_compare_snapshots_flags_possible_rogue_ap():
     rogue = [e for e in result["events"] if e["kind"] == "possible_rogue_ap"]
     assert len(rogue) == 1
     assert rogue[0]["network"]["BSSID"] == "AA:BB:CC:DD:EE:FF"
-    assert "00:11:22:33:44:55" in rogue[0]["details"]
-    assert "weaker than the known access point" in rogue[0]["details"]
+    # Details carry reasons, not identifiers, so anonymised exports
+    # built from them cannot leak network names or BSSIDs.
+    assert "00:11:22:33:44:55" not in rogue[0]["details"]
+    assert "Likely evil twin" in rogue[0]["details"]
+    assert "open security" in rogue[0]["details"]
 
 
 def test_compare_snapshots_new_ssid_is_not_a_rogue_ap():

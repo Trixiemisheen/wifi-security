@@ -211,6 +211,43 @@ class DashboardPage(QWidget):
         content_layout.addWidget(health_card)
 
 
+        twin_card = QFrame()
+        twin_card.setObjectName("evil_twin_card")
+        twin_layout = QVBoxLayout(twin_card)
+        twin_layout.setContentsMargins(16, 14, 16, 14)
+        twin_layout.setSpacing(8)
+        twin_header = QHBoxLayout()
+        twin_heading = QVBoxLayout()
+        twin_heading.setSpacing(3)
+        twin_title = QLabel("Evil-Twin Detector")
+        twin_title.setObjectName("health_title")
+        twin_intro = QLabel(
+            "Watches for impostor access points using a network name you "
+            "already know. The baseline is learned locally from the access "
+            "point you connect to.")
+        twin_intro.setObjectName("muted_text")
+        twin_intro.setWordWrap(True)
+        twin_heading.addWidget(twin_title)
+        twin_heading.addWidget(twin_intro)
+        twin_header.addLayout(twin_heading, 1)
+        self.twin_status = QLabel("No baseline yet")
+        self.twin_status.setObjectName("health_status")
+        self.twin_status.setWordWrap(True)
+        twin_header.addWidget(self.twin_status)
+        twin_layout.addLayout(twin_header)
+        self.twin_detail = QLabel("")
+        self.twin_detail.setObjectName("health_advice")
+        self.twin_detail.setWordWrap(True)
+        twin_layout.addWidget(self.twin_detail)
+        twin_links = QHBoxLayout()
+        self.twin_journal_button = QPushButton("Open Scan Journal")
+        self.twin_journal_button.clicked.connect(
+            lambda: self.navigation_requested.emit("Scan Journal"))
+        twin_links.addWidget(self.twin_journal_button)
+        twin_links.addStretch()
+        twin_layout.addLayout(twin_links)
+        content_layout.addWidget(twin_card)
+
         ping_card = QFrame()
         ping_card.setObjectName("ping_card")
         ping_layout = QVBoxLayout(ping_card)
@@ -324,6 +361,61 @@ class DashboardPage(QWidget):
         content_layout.addStretch()
 
         self.refresh()
+
+    def refresh_evil_twin(self):
+        """Update the Evil-Twin card from the latest scan + baseline."""
+        from wifisec.core import evil_twin as twin_core
+        from wifisec.services import evil_twin as twin_service
+        from wifisec.services import scan_history
+
+        current = settings_service.load_settings()
+        if current.get("developer_mode") and current.get("demo_data"):
+            from wifisec.core.demo_data import DEMO_NETWORKS, DEMO_TWIN_BASELINE
+
+            findings = twin_core.assess_networks(
+                DEMO_NETWORKS, DEMO_TWIN_BASELINE)
+            prefix = "Demo data: "
+        else:
+            try:
+                history = scan_history.load_history()
+            except scan_history.ScanHistoryError:
+                history = []
+            if not history:
+                self.twin_status.setText("No scans yet")
+                self.twin_detail.setText(
+                    "Run a scan and the detector will compare what it sees "
+                    "with the access points it knows for your network. "
+                    + twin_core.LIMIT_NOTE)
+                return
+            findings, state = twin_service.assess_latest(
+                history[-1]["networks"])
+            if not state["networks"]:
+                self.twin_status.setText("Learning baseline")
+                self.twin_detail.setText(
+                    "Connect to your Wi-Fi and run a scan; the detector "
+                    "learns your real access point first, then flags "
+                    "impostors using its name. " + twin_core.LIMIT_NOTE)
+                return
+            prefix = ""
+        summary = twin_core.summarise(findings)
+        counts = summary["counts"]
+        if counts[twin_core.LIKELY_TWIN]:
+            self.twin_status.setText(
+                f"{prefix}Likely evil twin ({counts[twin_core.LIKELY_TWIN]})")
+        elif counts[twin_core.WATCH]:
+            self.twin_status.setText(
+                f"{prefix}Watch ({counts[twin_core.WATCH]} new AP)")
+        else:
+            self.twin_status.setText(f"{prefix}Clear")
+        flagged = [f for f in findings
+                   if f["verdict"] != twin_core.CLEAR]
+        if flagged:
+            detail = "\n".join(
+                twin_core.format_finding(f) for f in flagged[:3])
+        else:
+            detail = ("No impostor signs in the latest scan for the "
+                      "network names the detector knows.")
+        self.twin_detail.setText(detail + "\n" + twin_core.LIMIT_NOTE)
 
     def run_health_check(self):
         if self.worker and self.worker.isRunning():
@@ -523,6 +615,7 @@ class DashboardPage(QWidget):
         super().closeEvent(event)
 
     def refresh(self):
+        self.refresh_evil_twin()
         ifaces = get_wifi_interfaces()
         self.host_label.setText(", ".join(ifaces) or "None found")
         elevated = is_admin()

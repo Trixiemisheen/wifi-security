@@ -4,6 +4,7 @@ import os
 import tempfile
 from datetime import datetime
 
+from wifisec.core import evil_twin
 from wifisec.core.config import DATA_DIR
 
 HISTORY_FILE = os.path.join(DATA_DIR, "scan_history.json")
@@ -140,46 +141,51 @@ def compare_snapshots(previous, current):
         if _bssid_key(network) is not None
     }
 
-    previous_by_essid = {}
+    # Evil-twin assessment: the previous snapshot is the baseline of
+    # known access points per network name. Likely twins keep the
+    # long-standing possible_rogue_ap kind; calmer new access points
+    # (mesh nodes, extenders) are watch events, not alarms.
+    baseline = {}
     for network in previous_by_bssid.values():
         essid = str(network.get("ESSID") or "").strip()
-        if essid and essid != "<HIDDEN>":
-            previous_by_essid.setdefault(essid, []).append(network)
+        bssid = evil_twin.normalise_bssid(network.get("BSSID"))
+        if essid and essid != "<HIDDEN>" and bssid:
+            channel = str(network.get("Channel") or "")
+            try:
+                quality = int(str(network.get("Quality(%)")).rstrip("%"))
+            except (TypeError, ValueError):
+                quality = None
+            baseline.setdefault(essid, {})[bssid] = {
+                "encryption": network.get("Encryption") or "",
+                "channels": [channel] if channel else [],
+                "max_quality": quality,
+            }
+    twin_findings = {
+        (finding["essid"], finding["bssid"]): finding
+        for finding in evil_twin.assess_networks(current_networks, baseline)
+    }
 
     for bssid, network in current_by_bssid.items():
         if bssid not in previous_by_bssid:
             essid = str(network.get("ESSID") or "").strip()
-            known = previous_by_essid.get(essid, []) if essid else []
-            if known:
-                # Same SSID on a BSSID never seen before: could be a new
-                # access point or mesh node, or an evil twin. Flag it for
-                # review, especially if its security is weaker.
-                known_bssids = ", ".join(
-                    str(item.get("BSSID") or "") for item in known
+            finding = twin_findings.get(
+                (essid, evil_twin.normalise_bssid(network.get("BSSID"))))
+            if finding and finding["verdict"] != evil_twin.CLEAR:
+                kind = (
+                    "possible_rogue_ap"
+                    if finding["verdict"] == evil_twin.LIKELY_TWIN
+                    else "evil_twin_watch"
                 )
-                encryption = network.get("Encryption") or "unknown"
-                new_rank = _security_rank(encryption)
-                known_ranks = [
-                    rank
-                    for item in known
-                    if (rank := _security_rank(item.get("Encryption"))) is not None
-                ]
-                weaker = (
-                    new_rank is not None
-                    and known_ranks
-                    and new_rank < max(known_ranks)
+                label = (
+                    "Likely evil twin"
+                    if kind == "possible_rogue_ap"
+                    else "New access point for a known network (watch)"
                 )
-                details = (
-                    f"Same network name previously seen on {known_bssids}; "
-                    f"this access point is new, security: {encryption}"
-                )
-                if weaker:
-                    details += " (weaker than the known access point)"
-                details += ". Review before joining."
                 result["events"].append({
-                    "kind": "possible_rogue_ap",
+                    "kind": kind,
                     "network": network,
-                    "details": details,
+                    "details": f"{label}: " + " ".join(finding["reasons"])
+                    + " Review before joining.",
                 })
             else:
                 result["events"].append({

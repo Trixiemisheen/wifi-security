@@ -108,6 +108,13 @@ class SettingsPage(QWidget):
         self.disconnect_alerts_cb = QCheckBox(
             "Alert on repeated disconnects (possible deauthentication)")
         form.addRow(self.disconnect_alerts_cb)
+        self.evil_twin_alerts_cb = QCheckBox(
+            "Alert on likely evil-twin access points")
+        self.evil_twin_alerts_cb.setToolTip(
+            "After a scan, warn if a network using a known name looks "
+            "like an impostor. The baseline is learned locally from the "
+            "access point you connect to.")
+        form.addRow(self.evil_twin_alerts_cb)
         layout.addWidget(scanning)
 
         # Privacy & safety
@@ -316,6 +323,8 @@ class SettingsPage(QWidget):
             bool(s.get("new_device_alerts", True)))
         self.disconnect_alerts_cb.setChecked(
             bool(s.get("disconnect_alerts", True)))
+        self.evil_twin_alerts_cb.setChecked(
+            bool(s.get("evil_twin_alerts", True)))
         self.updates_cb.setChecked(s["update_on_startup"])
         self.developer_cb.setChecked(bool(s.get("developer_mode", False)))
         self.verbose_cb.setChecked(bool(s.get("verbose_logging", False)))
@@ -337,6 +346,7 @@ class SettingsPage(QWidget):
             "demo_data": self.demo_cb.isChecked(),
             "new_device_alerts": self.new_device_alerts_cb.isChecked(),
             "disconnect_alerts": self.disconnect_alerts_cb.isChecked(),
+            "evil_twin_alerts": self.evil_twin_alerts_cb.isChecked(),
             "update_on_startup": self.updates_cb.isChecked(),
             "default_interface": default_interface,
         })

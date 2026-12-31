@@ -128,10 +128,10 @@ def test_fix_it_guide_wps_on_gets_disable_steps():
 
 
 def test_demo_networks_show_wps_states():
-    states = {net["ESSID"]: net["WPS"] for net in DEMO_NETWORKS}
-    assert True in states.values()
-    assert False in states.values()
-    assert None in states.values()
+    states = [net["WPS"] for net in DEMO_NETWORKS]
+    assert True in states
+    assert False in states
+    assert None in states
 
 
 def test_scanner_report_includes_wps_column_and_recommendation():

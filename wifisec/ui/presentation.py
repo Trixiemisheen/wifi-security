@@ -37,6 +37,7 @@ def event_colour(kind):
     """Colour for a scan-journal change kind."""
     return {
         "possible_rogue_ap": BAD,
+        "evil_twin_watch": WARN,
         "security_downgrade": BAD,
         "security_change": WARN,
         "new": WARN,

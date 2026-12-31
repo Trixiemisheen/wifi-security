@@ -121,6 +121,8 @@ class MainWindow(QMainWindow):
             self.stack.addWidget(page)
         self.dashboard_page.navigation_requested.connect(self._select_page_named)
         self.scanner_page.journal_updated.connect(self.journal_page.refresh)
+        self.scanner_page.journal_updated.connect(
+            self.dashboard_page.refresh_evil_twin)
         self.scanner_page.journal_updated.connect(self.fix_it_page.refresh)
         self.journal_page.history_cleared.connect(self.fix_it_page.refresh)
         self.settings_page.default_interface_changed.connect(
@@ -201,8 +203,6 @@ class MainWindow(QMainWindow):
     def _poll_connection(self):
         """Sample the link in a thread; alert on disconnect bursts."""
         current = settings_service.load_settings()
-        if not current.get("disconnect_alerts", True):
-            return
         import threading
 
         def sample():
@@ -215,6 +215,14 @@ class MainWindow(QMainWindow):
                     return
                 link = read_wireless_link(interface)
                 connected = str(link.get("connection", "")).lower() == "connected"
+                if connected:
+                    # Existing 30s cadence, hidden commands only: learn
+                    # the real access point for evil-twin detection.
+                    from wifisec.services import evil_twin as twin_service
+
+                    twin_service.record_connected(link)
+                if not current.get("disconnect_alerts", True):
+                    return
                 alert = self._disconnect_tracker.observe(connected)
                 if alert:
                     self._alert_message.emit(alert)

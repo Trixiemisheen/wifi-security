@@ -40,7 +40,9 @@ class ScanJournalPage(QWidget):
 
         note = QLabel(
             "Changes are clues to review, not proof of an attack. A new mesh "
-            "node can look like a possible rogue access point.")
+            "node shows as a watch item; a likely evil twin is flagged in "
+            "red with its reasons. A twin copying the real access point "
+            "exactly cannot be told apart without monitor-mode hardware.")
         note.setToolTip(
             "Snapshots stay on this device and include network names and "
             "BSSIDs. Matching uses BSSID; address randomisation, signal "
@@ -204,7 +206,8 @@ class ScanJournalPage(QWidget):
             "security_downgrade": "Possible security downgrade",
             "security_change": "Security mode changed",
             "channel_change": "Channel changed",
-            "possible_rogue_ap": "Possible rogue access point",
+            "possible_rogue_ap": "Likely evil twin",
+            "evil_twin_watch": "New AP for known network (watch)",
         }
         for event in events:
             network = event["network"]

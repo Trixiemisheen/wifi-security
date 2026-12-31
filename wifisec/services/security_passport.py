@@ -1,5 +1,6 @@
 """Build a shareable, privacy-conscious summary from local scan snapshots."""
 import os
+import re
 from datetime import datetime
 
 from wifisec.core.config import REPORTS_DIR
@@ -122,6 +123,12 @@ def _format_changes(history, anonymize, aliases):
     for index, event in enumerate(events, 1):
         label = _network_label(event["network"], index, anonymize, aliases)
         details = event["details"]
+        if anonymize:
+            # Event details must never leak identifiers into an
+            # anonymised passport, whatever produced them.
+            details = re.sub(
+                r"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b",
+                "Redacted", details)
         if not anonymize:
             network = event["network"]
             identity = str(network.get("BSSID") or "")

@@ -201,6 +201,20 @@ class ScannerPage(QWidget):
             )
         else:
             self.journal_updated.emit()
+        self._check_evil_twin(networks)
+
+    def _check_evil_twin(self, networks):
+        """Baseline update + likely-twin alert after a real scan."""
+        from wifisec.services import evil_twin as twin_service
+
+        try:
+            _findings, alerts = twin_service.check_scan(networks)
+        except OSError:
+            return  # baseline unwritable: scan results still stand
+        if alerts and settings_service.load_settings().get(
+                "evil_twin_alerts", True):
+            QMessageBox.warning(
+                self, "Possible evil twin", "\n\n".join(alerts))
 
     def on_error(self, tb):
         QMessageBox.critical(self, "Scan failed", tb)
